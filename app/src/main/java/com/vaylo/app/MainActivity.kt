@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.vaylo.app.ui.home.HomeScreen
+import com.vaylo.app.ui.VayloApp
 import com.vaylo.app.ui.theme.VayloTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             VayloTheme {
-                HomeScreen()
+                VayloApp()
             }
         }
     }

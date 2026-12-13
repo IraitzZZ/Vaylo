@@ -10,6 +10,9 @@ private val VayloColors = darkColorScheme(
     onPrimary = Color(0xFF251607),
     surface = Color(0xFF17191C),
     onSurface = Color(0xFFF4F0E9),
+    surfaceContainer = Color(0xFF22262A),
+    onSurfaceVariant = Color(0xFFC9C6C1),
+    outlineVariant = Color(0xFF464A50),
 )
 
 @Composable
