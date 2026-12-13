@@ -27,9 +27,10 @@ en un segundo móvil Android. Este modo sigue siendo el caso base de Grupo.
 Rutas, Avisos y Moto siguen siendo prototipos visuales.
 
 Grupo también incluye un modo experimental de texto con Nearby Connections
-Cluster. **La cadena multihop aún está pendiente de comprobación en tres
-móviles físicos.** El modo usa enlaces directos entre vecinos, con anuncio y
-búsqueda en cada móvil. Vaylo reenvía cada mensaje a los vecinos conectados
+Cluster. **El responsable del proyecto probó el texto multihop en móviles y
+confirmó que los mensajes llegaron a través de otros participantes.** El modo
+usa enlaces directos entre vecinos, con anuncio y búsqueda en cada móvil.
+Vaylo reenvía cada mensaje a los vecinos conectados
 salvo al que lo entregó, con un UUID, un emisor efímero y un máximo de cuatro
 saltos. La deduplicación es en memoria por sesión. La app muestra una ruta
 indirecta tras observar un mensaje que llegó por varios saltos, sin prometer
@@ -43,7 +44,45 @@ ambos móviles. Cada retransmisor puede leer el texto. El modo Wi-Fi Direct
 usa las API de Android y permanece disponible en dispositivos compatibles.
 [Topología Cluster](https://developers.google.com/nearby/connections/strategies) · [Datos de Nearby](https://developers.google.com/nearby/connections/overview#data_collection)
 
-### Comprobación pendiente en tres móviles
+### Voz experimental
+
+El APK debug incluye voz continua en **Grupo → Malla experimental**.
+La compilación del prototipo está verificada. La transmisión de voz entre dos
+móviles, el audio multihop y el uso de intercomunicadores siguen pendientes
+de prueba física. El resultado previo corresponde al texto.
+
+El modo usa la misma malla local y un servicio de Android en primer plano.
+Los participantes introducen el mismo código de sesión antes de salir.
+El código identifica la sesión y cada vecino confirma su enlace con Nearby.
+Los retransmisores pueden escuchar las tramas que reciben. Usa un código nuevo
+en cada salida de prueba y evita compartir audio privado.
+
+El formato usa G.711 μ-law a 8 kHz en tramas de 40 ms. Cada trama identifica
+sesión, participante, flujo y secuencia. Se limita a cuatro saltos, la app
+descarta duplicados y mezcla cada voz al reproducirla. La cola de reproducción
+y las transferencias pendientes por vecino están acotadas. El tráfico teórico
+es de unos 75 kbit/s por voz y enlace, antes de la sobrecarga de Nearby.
+La captura, la reproducción y las radios activas pueden aumentar el consumo.
+El alcance, la latencia, el eco y el consumo siguen sin medirse.
+[G.711](https://www.itu.int/rec/T-REC-G.711) · [Envío de datos en Nearby](https://developers.google.com/nearby/connections/android/exchange-data)
+
+#### Prueba de voz pendiente
+
+1. Con los móviles quietos, conecta dos vecinos como en la prueba de texto.
+   Apaga los datos móviles, desconecta ambos del router y mantén Wi-Fi y
+   Bluetooth activos. En cada móvil, introduce el mismo código y pulsa
+   **Iniciar voz continua**.
+2. Hablad a la vez. Comprueba por separado **Silenciar micrófono** y
+   **Ensordecer**. Bloquea una pantalla y comprueba la continuidad.
+3. Revisa los nombres de **Micrófono** y **Salida**. Si hay un
+   intercomunicador compatible, conéctalo, comprueba ambos sentidos y
+   desconéctalo durante la sesión. Comprueba si vuelve al audio del móvil.
+4. Repite con A–B–C, con A y C fuera de alcance directo y cada uno enlazado
+   solo con B. Activa la voz con el mismo código en los tres. Comprueba A→C
+   y C→A, y que B puede seguir retransmitiendo con sus propios controles
+   silenciados. Termina la sesión de B y comprueba que cesa el audio.
+
+### Comprobación de texto en tres móviles
 
 1. Instala el APK debug en A, B y C con Android 13 o posterior y Google Play
    Services compatible. Apaga los datos móviles, desconecta el router y

@@ -20,7 +20,9 @@ import com.google.android.gms.nearby.connection.Payload
 import com.google.android.gms.nearby.connection.PayloadCallback
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
+import com.vaylo.app.communication.voice.VoiceFrame
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 internal enum class ClusterStatus(val active: Boolean = false) {
     Idle, Starting(true), Searching(true), Ready(true), Unavailable, PermissionDenied, Failed,
@@ -54,9 +56,15 @@ internal data class ClusterState(
 internal class ClusterSession(context: Context, private val publish: (ClusterState) -> Unit) {
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
+    private val voiceMain = Handler(Looper.getMainLooper())
     private var epoch = 0
     private var client: ConnectionsClient? = null
     private var relay: MeshRelay? = null
+    var participant: UUID? = null
+        private set
+    var voiceReceiver: ((String, VoiceFrame) -> Unit)? = null
+    private val pendingVoiceInput = AtomicInteger()
+    private val voiceTransfers = mutableMapOf<Long, VoiceTransfer>()
     private val pendingAttempts = mutableMapOf<String, Any>()
     private var state = ClusterState()
         set(value) {
@@ -77,6 +85,7 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
 
         val run = ++epoch
         val sender = UUID.randomUUID()
+        participant = sender
         val alias = meshAlias(sender)
         val nearby = Nearby.getConnectionsClient(app)
         val service = "${app.packageName}.mesh.v1"
@@ -161,11 +170,37 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         disconnected(endpoint)
     }
 
+    fun sendVoice(frame: VoiceFrame, except: String? = null) {
+        val nearby = client ?: return
+        val run = epoch
+        val bytes = frame.encode()
+        for (endpoint in connectedEndpoints()) {
+            if (endpoint == except || voiceTransfers.values.count { it.endpoint == endpoint } >= 3) continue
+            val payload = Payload.fromBytes(bytes)
+            voiceTransfers[payload.id] = VoiceTransfer(endpoint, except == null)
+            nearby.sendPayload(endpoint, payload).addOnFailureListener {
+                inSession(run) { voiceTransfers.remove(payload.id) }
+            }
+            // Keep the slot occupied until Nearby confirms cancellation or completion.
+            main.postDelayed({
+                if (epoch == run && payload.id in voiceTransfers) nearby.cancelPayload(payload.id)
+            }, 240)
+        }
+    }
+
+    fun cancelLocalVoice() {
+        val nearby = client ?: return
+        voiceTransfers.filterValues { it.local }.keys.forEach { nearby.cancelPayload(it) }
+    }
+
     fun stop(status: ClusterStatus = ClusterStatus.Idle) {
         ++epoch
         val nearby = client
         client = null
         relay = null
+        participant = null
+        voiceReceiver = null
+        voiceTransfers.clear()
         pendingAttempts.clear()
         main.removeCallbacksAndMessages(null)
         nearby?.stopDiscovery()
@@ -241,6 +276,23 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
             if (payload.type != Payload.Type.BYTES) return
             val bytes = payload.asBytes() ?: return
+            if (VoiceFrame.isVoice(bytes)) {
+                val frame = VoiceFrame.decode(bytes) ?: return
+                if (pendingVoiceInput.incrementAndGet() > 48) {
+                    pendingVoiceInput.decrementAndGet()
+                    return
+                }
+                voiceMain.post {
+                    try {
+                        if (epoch == run && neighbor(endpointId)?.status == NeighborStatus.Connected) {
+                            voiceReceiver?.invoke(endpointId, frame)
+                        }
+                    } finally {
+                        pendingVoiceInput.decrementAndGet()
+                    }
+                }
+                return
+            }
             inSession(run) {
                 val via = neighbor(endpointId)?.takeIf { it.status == NeighborStatus.Connected } ?: return@inSession
                 val activeRelay = relay ?: return@inSession
@@ -260,8 +312,11 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         }
 
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
-            if (update.status == PayloadTransferUpdate.Status.FAILURE) {
-                inSession(run) { state = state.copy(transferFailed = true) }
+            if (update.status == PayloadTransferUpdate.Status.IN_PROGRESS) return
+            inSession(run) {
+                if (voiceTransfers.remove(update.payloadId) == null &&
+                    update.status == PayloadTransferUpdate.Status.FAILURE
+                ) state = state.copy(transferFailed = true)
             }
         }
     }
@@ -292,6 +347,9 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
 
     private fun disconnected(endpoint: String) {
         pendingAttempts.remove(endpoint)
+        val transfers = voiceTransfers.filterValues { it.endpoint == endpoint }.keys
+        transfers.forEach { client?.cancelPayload(it) }
+        voiceTransfers.keys.removeAll(transfers)
         neighbor(endpoint)?.let { update(it.copy(status = NeighborStatus.Disconnected, code = null)) }
         if (state.route?.via?.endpoint == endpoint) state = state.copy(route = null)
     }
@@ -301,6 +359,8 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
             if (epoch == run && client != null) block()
         }
     }
+
+    private data class VoiceTransfer(val endpoint: String, val local: Boolean)
 
     companion object {
         private const val MAX_NEIGHBORS = 12

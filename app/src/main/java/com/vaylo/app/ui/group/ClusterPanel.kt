@@ -1,5 +1,6 @@
 package com.vaylo.app.ui.group
 
+import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -16,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,13 +39,17 @@ import com.vaylo.app.communication.mesh.MeshMessage
 import com.vaylo.app.communication.mesh.MeshNeighbor
 import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.communication.mesh.meshAlias
+import com.vaylo.app.communication.voice.VoiceGroup
+import com.vaylo.app.communication.voice.VoicePhase
 
 @Composable
 internal fun ClusterPanel() {
     val context = LocalContext.current.applicationContext
-    var state by remember { mutableStateOf(ClusterState()) }
-    val session = remember(context) { ClusterSession(context) { state = it } }
-    DisposableEffect(session) { onDispose { session.stop() } }
+    val group = remember(context) { VoiceGroup.get(context) }
+    val state by group.meshState.collectAsState()
+    val voice by group.voiceState.collectAsState()
+    val session = group.mesh
+    DisposableEffect(group) { onDispose { group.leavePanel() } }
     val requestPermissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
@@ -70,6 +77,11 @@ internal fun ClusterPanel() {
                 stringResource(state.status.message),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (state.neighbors.any { it.status == NeighborStatus.Connected } ||
+                voice.phase != VoicePhase.Idle
+            ) {
+                VoiceControls(group)
+            }
             if (state.status.active) {
                 Text(stringResource(R.string.mesh_alias, state.alias))
                 state.neighbors.forEach { neighbor ->
@@ -77,7 +89,7 @@ internal fun ClusterPanel() {
                     NeighborRow(neighbor, session)
                 }
                 MeshMessages(state, session::send)
-                OutlinedButton(onClick = { session.stop() }) {
+                OutlinedButton(onClick = group::stopGroup) {
                     Text(stringResource(R.string.mesh_stop))
                 }
             } else {
@@ -92,6 +104,74 @@ internal fun ClusterPanel() {
                 }) {
                     Text(stringResource(R.string.mesh_start))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceControls(group: VoiceGroup) {
+    val context = LocalContext.current
+    val voice by group.voiceState.collectAsState()
+    val mesh by group.meshState.collectAsState()
+    var code by remember { mutableStateOf("") }
+    val requestAudio = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            group.start(code)
+        } else {
+            group.permissionDenied()
+        }
+    }
+
+    HorizontalDivider()
+    Text(
+        stringResource(R.string.voice_title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+    )
+    when (voice.phase) {
+        VoicePhase.Starting -> Text(stringResource(R.string.voice_starting))
+        VoicePhase.Running -> {
+            Text(stringResource(R.string.voice_active))
+            val unknown = stringResource(R.string.voice_route_pending)
+            Text(stringResource(R.string.voice_input, voice.route.microphone ?: unknown))
+            Text(stringResource(R.string.voice_output, voice.route.speaker ?: unknown))
+            FilterChip(
+                selected = voice.micMuted,
+                onClick = { group.service?.mute(!voice.micMuted) },
+                label = { Text(stringResource(R.string.voice_mute)) },
+            )
+            FilterChip(
+                selected = voice.deafened,
+                onClick = { group.service?.deafen(!voice.deafened) },
+                label = { Text(stringResource(R.string.voice_deafen)) },
+            )
+            OutlinedButton(onClick = group::stopGroup) { Text(stringResource(R.string.voice_stop)) }
+        }
+        else -> {
+            if (voice.phase == VoicePhase.PermissionDenied) Text(stringResource(R.string.voice_permission))
+            if (voice.phase == VoicePhase.Failed) Text(stringResource(R.string.voice_failed))
+            if (voice.phase == VoicePhase.LinkLost) Text(stringResource(R.string.voice_link_lost))
+            if (mesh.neighbors.any { it.status == NeighborStatus.Connected }) {
+                Text(stringResource(R.string.voice_setup), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { if (it.length <= 32) code = it },
+                    label = { Text(stringResource(R.string.voice_code)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Button(
+                    enabled = code.trim().length >= 6,
+                    onClick = {
+                        val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+                            .filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+                        if (missing.isEmpty()) group.start(code)
+                        else requestAudio.launch(missing.toTypedArray())
+                    },
+                ) { Text(stringResource(R.string.voice_start)) }
             }
         }
     }

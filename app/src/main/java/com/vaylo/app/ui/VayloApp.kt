@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.vaylo.app.communication.NearbyState
 import com.vaylo.app.communication.WifiDirectSession
+import com.vaylo.app.communication.voice.VoiceGroup
 import com.vaylo.app.R
 import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
@@ -36,8 +38,10 @@ import com.vaylo.app.ui.group.NearbyConnectionPanel
 @Composable
 fun VayloApp() {
     var section by rememberSaveable { mutableStateOf(PrototypeSection.Group) }
-    var meshMode by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
+    val group = remember(context) { VoiceGroup.get(context) }
+    val voice by group.voiceState.collectAsState()
+    var meshMode by rememberSaveable { mutableStateOf(voice.phase.active) }
     var nearbyState by remember { mutableStateOf(NearbyState()) }
     val session = remember(context) { WifiDirectSession(context) { nearbyState = it } }
     DisposableEffect(session) { onDispose { session.close() } }
@@ -53,7 +57,7 @@ fun VayloApp() {
                     SectionScreen(section) {
                         OutlinedButton(
                             onClick = { meshMode = !meshMode },
-                            enabled = !nearbyState.status.active,
+                            enabled = !nearbyState.status.active && !voice.phase.active,
                         ) {
                             Text(stringResource(if (meshMode) R.string.mesh_use_direct else R.string.mesh_use_cluster))
                         }
