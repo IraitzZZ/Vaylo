@@ -10,8 +10,8 @@ puedan comunicarse por voz sin depender de un servidor central propio.
 
 ## Descarga
 
-**La descarga aún no está disponible.** Todavía no hay un APK compilado y
-verificado para distribuir.
+**La descarga aún no está disponible.** El proyecto todavía no tiene un APK
+publicado en GitHub Releases.
 
 Cuando haya una versión instalable verificada, el APK se publicará en
 [GitHub Releases](https://github.com/IraitzZZ/Vaylo/releases), junto con los
@@ -21,12 +21,41 @@ de Android. El prototipo está pensado para Android 13 o posterior.
 
 ## Estado del proyecto
 
-Vaylo está en **fase de prototipo**. Grupo incluye un prototipo experimental
-de conexión Wi-Fi Direct para descubrir dos móviles cercanos y enviar texto
-de prueba entre ellos sin internet ni servidor externo. El enlace todavía
-está pendiente de validación en dos móviles físicos. Rutas, Avisos y Moto
-siguen siendo prototipos visuales. El alcance en carretera, el audio con
-intercomunicadores y la retransmisión son trabajos posteriores.
+Vaylo está en **fase de prototipo**. El responsable del proyecto probó
+manualmente la conexión directa por Wi-Fi Direct y recibió un mensaje de texto
+en un segundo móvil Android. Este modo sigue siendo el caso base de Grupo.
+Rutas, Avisos y Moto siguen siendo prototipos visuales.
+
+Grupo también incluye un modo experimental de texto con Nearby Connections
+Cluster. **La cadena multihop aún está pendiente de comprobación en tres
+móviles físicos.** El modo usa enlaces directos entre vecinos, con anuncio y
+búsqueda en cada móvil. Vaylo reenvía cada mensaje a los vecinos conectados
+salvo al que lo entregó, con un UUID, un emisor efímero y un máximo de cuatro
+saltos. La deduplicación es en memoria por sesión. La app muestra una ruta
+indirecta tras observar un mensaje que llegó por varios saltos, sin prometer
+entrega, continuidad de la ruta ni reintentos.
+
+El modo malla necesita Google Play Services y permisos adicionales de
+Bluetooth. Google documenta el transporte entre vecinos sin conexión a
+internet, además de recopilación de métricas de uso y datos de dispositivo
+según los ajustes de diagnóstico. Los enlaces se confirman con un código en
+ambos móviles. Cada retransmisor puede leer el texto. El modo Wi-Fi Direct
+usa las API de Android y permanece disponible en dispositivos compatibles.
+[Topología Cluster](https://developers.google.com/nearby/connections/strategies) · [Datos de Nearby](https://developers.google.com/nearby/connections/overview#data_collection)
+
+### Comprobación pendiente en tres móviles
+
+1. Instala el APK debug en A, B y C con Android 13 o posterior y Google Play
+   Services compatible. Apaga los datos móviles, desconecta el router y
+   mantén encendidos Wi-Fi y Bluetooth.
+2. Abre **Grupo → Abrir malla experimental** e inicia la malla en los tres.
+   Coloca B entre A y C. Confirma los códigos de A–B y B–C. A y C deben
+   estar fuera de alcance directo y cada uno debe mostrar solo a B conectado.
+3. Envía un texto distinto de A a C y de C a A. El receptor debe mostrar
+   el alias de origen, dos saltos y una ruta observada vía B.
+4. Detén la malla de B. Comprueba que se pierde la ruta e intenta enviar
+   otro texto. Con los tres enlaces activos en una prueba aparte, comprueba
+   que una misma emisión no se repite aunque llegue por varios caminos.
 
 ### Comprobación manual en dos móviles
 

@@ -91,7 +91,7 @@ internal fun SectionScreen(section: PrototypeSection, groupContent: @Composable 
             )
             Text(
                 text = stringResource(
-                    if (section == PrototypeSection.Group) R.string.nearby_prototype_status
+                    if (section == PrototypeSection.Group) R.string.group_prototype_status
                     else R.string.prototype_status,
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

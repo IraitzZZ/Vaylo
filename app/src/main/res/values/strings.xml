@@ -2,7 +2,36 @@
 <resources>
     <string name="app_name" translatable="false">Vaylo</string>
     <string name="prototype_status">Prototipo visual · Funciones en preparación</string>
-    <string name="nearby_prototype_status">Prototipo experimental · Dos móviles</string>
+    <string name="group_prototype_status">Prototipo experimental · Texto local</string>
+    <string name="mesh_use_direct">Volver a Wi-Fi Direct</string>
+    <string name="mesh_use_cluster">Abrir malla experimental</string>
+    <string name="mesh_title">Malla experimental</string>
+    <string name="mesh_privacy">Requiere Servicios de Google Play. Nearby puede recopilar métricas de conexión y datos del dispositivo según tus ajustes de diagnóstico. Usa solo texto de prueba.</string>
+    <string name="mesh_idle">Inicia la malla en los móviles que quieras conectar.</string>
+    <string name="mesh_starting">Activando el anuncio y la búsqueda…</string>
+    <string name="mesh_searching">Buscando vecinos. Elige un móvil y compara el código en ambos.</string>
+    <string name="mesh_ready">Búsqueda finalizada. Los vecinos conectados siguen activos. Reinicia la malla si necesitas buscar de nuevo.</string>
+    <string name="mesh_unavailable">Este modo necesita una versión compatible de Servicios de Google Play. Puedes usar Wi-Fi Direct.</string>
+    <string name="mesh_permission">Permite Dispositivos cercanos y Bluetooth en los ajustes de Vaylo.</string>
+    <string name="mesh_failed">No se pudo iniciar Nearby. Comprueba el Wi-Fi, Bluetooth y los permisos.</string>
+    <string name="mesh_alias">Este móvil se anuncia como %1$s.</string>
+    <string name="mesh_start">Iniciar malla</string>
+    <string name="mesh_stop">Detener malla</string>
+    <string name="mesh_found">Detectado</string>
+    <string name="mesh_connecting">Conexión solicitada</string>
+    <string name="mesh_verify">Identidad pendiente de confirmar</string>
+    <string name="mesh_awaiting">Esperando confirmación del vecino</string>
+    <string name="mesh_connected">Conectado directamente</string>
+    <string name="mesh_disconnected">Desconectado</string>
+    <string name="mesh_code">Comprueba que ambos móviles muestran %1$s.</string>
+    <string name="mesh_match">Los códigos coinciden</string>
+    <string name="mesh_reject">Rechazar conexión</string>
+    <string name="mesh_disconnect">Desconectar de %1$s</string>
+    <string name="mesh_capacity">Se alcanzó el límite de mensajes de esta sesión. Reinicia la malla para continuar.</string>
+    <string name="mesh_transfer_failed">Falló una transferencia. Vaylo no la reintentará automáticamente.</string>
+    <string name="mesh_received">Último mensaje de %1$s · Saltos: %2$d</string>
+    <string name="mesh_no_route">Sin ruta indirecta observada recientemente.</string>
+    <string name="mesh_route">Ruta indirecta observada · %1$s vía %2$s (%3$d saltos)</string>
     <string name="nearby_title">Conexión de prueba</string>
     <string name="nearby_idle">Abre Grupo en ambos móviles y busca dispositivos en los dos.</string>
     <string name="nearby_starting">Preparando Wi-Fi Direct…</string>

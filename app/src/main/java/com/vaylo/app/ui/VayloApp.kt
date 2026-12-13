@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,11 +29,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.vaylo.app.communication.NearbyState
 import com.vaylo.app.communication.WifiDirectSession
+import com.vaylo.app.R
+import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
 
 @Composable
 fun VayloApp() {
     var section by rememberSaveable { mutableStateOf(PrototypeSection.Group) }
+    var meshMode by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current.applicationContext
     var nearbyState by remember { mutableStateOf(NearbyState()) }
     val session = remember(context) { WifiDirectSession(context) { nearbyState = it } }
@@ -46,7 +50,15 @@ fun VayloApp() {
         Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                 key(section) {
-                    SectionScreen(section) { NearbyConnectionPanel(nearbyState, session) }
+                    SectionScreen(section) {
+                        OutlinedButton(
+                            onClick = { meshMode = !meshMode },
+                            enabled = !nearbyState.status.active,
+                        ) {
+                            Text(stringResource(if (meshMode) R.string.mesh_use_direct else R.string.mesh_use_cluster))
+                        }
+                        if (meshMode) ClusterPanel() else NearbyConnectionPanel(nearbyState, session)
+                    }
                 }
             }
             NavigationBar(
