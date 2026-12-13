@@ -18,10 +18,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +37,7 @@ import com.vaylo.app.R
 import com.vaylo.app.communication.mesh.ClusterSession
 import com.vaylo.app.communication.mesh.ClusterState
 import com.vaylo.app.communication.mesh.ClusterStatus
+import com.vaylo.app.communication.mesh.GroupInvite
 import com.vaylo.app.communication.mesh.MeshMessage
 import com.vaylo.app.communication.mesh.MeshNeighbor
 import com.vaylo.app.communication.mesh.NeighborStatus
@@ -43,18 +46,36 @@ import com.vaylo.app.communication.voice.VoiceGroup
 import com.vaylo.app.communication.voice.VoicePhase
 
 @Composable
-internal fun ClusterPanel() {
+internal fun ClusterPanel(advanced: Boolean) {
     val context = LocalContext.current.applicationContext
     val group = remember(context) { VoiceGroup.get(context) }
     val state by group.meshState.collectAsState()
     val voice by group.voiceState.collectAsState()
     val session = group.mesh
     DisposableEffect(group) { onDispose { group.leavePanel() } }
+    var pendingCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var showQr by rememberSaveable { mutableStateOf(false) }
+    var showLinks by rememberSaveable { mutableStateOf(false) }
+    val connected = state.neighbors.filter { it.status == NeighborStatus.Connected }
+    LaunchedEffect(connected.isNotEmpty()) { if (connected.isNotEmpty()) showQr = false }
+    fun granted() = ClusterSession.permissions.all {
+        context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+    }
     val requestPermissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { granted ->
-        if (ClusterSession.permissions.all { granted[it] == true }) session.start()
+    ) {
+        val invite = pendingCode?.let { GroupInvite.fromCode(it) }
+        pendingCode = null
+        if (granted() && (advanced || invite != null)) session.start(invite)
         else session.permissionDenied()
+    }
+    fun start(invite: GroupInvite?, revealQr: Boolean) {
+        showQr = revealQr
+        if (granted()) session.start(invite)
+        else {
+            pendingCode = invite?.code
+            requestPermissions.launch(ClusterSession.permissions.toTypedArray())
+        }
     }
 
     Surface(
@@ -67,42 +88,58 @@ internal fun ClusterPanel() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.mesh_title),
+                stringResource(if (advanced) R.string.mesh_title else R.string.invite_title),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Text(stringResource(R.string.mesh_privacy), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(state.status.message),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            if (state.neighbors.any { it.status == NeighborStatus.Connected } ||
-                voice.phase != VoicePhase.Idle
-            ) {
-                VoiceControls(group)
+            if (advanced) Text(stringResource(R.string.mesh_privacy), style = MaterialTheme.typography.bodyMedium)
+            if (advanced || state.status.active || state.status != ClusterStatus.Idle) {
+                val message = if (advanced) state.status.message else when (state.status) {
+                    ClusterStatus.Starting, ClusterStatus.Searching, ClusterStatus.Ready -> when {
+                        connected.isNotEmpty() -> R.string.invite_group_connected
+                        state.status == ClusterStatus.Ready -> R.string.invite_wait_nearby
+                        else -> R.string.invite_searching
+                    }
+                    else -> state.status.message
+                }
+                Text(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (state.status.active) {
                 Text(stringResource(R.string.mesh_alias, state.alias))
-                state.neighbors.forEach { neighbor ->
+                if (!advanced && connected.isNotEmpty()) {
+                    Text(stringResource(R.string.invite_connected_count, connected.size))
+                    val unnamed = stringResource(R.string.nearby_unknown_peer)
+                    Text(connected.joinToString(" · ") { it.name.ifBlank { unnamed } })
+                }
+                if (connected.isNotEmpty() || voice.phase != VoicePhase.Idle) {
+                    VoiceControls(group, state.invitation)
+                }
+                state.invitation?.let { InvitationCard(it, showQr) { showQr = !showQr } }
+                if (!advanced && connected.isNotEmpty()) {
+                    OutlinedButton(onClick = { showLinks = !showLinks }) {
+                        Text(stringResource(if (showLinks) R.string.invite_hide_links else R.string.invite_manage_links))
+                    }
+                }
+                val visibleNeighbors = when {
+                    advanced -> state.neighbors
+                    showLinks -> connected
+                    else -> emptyList()
+                }
+                visibleNeighbors.forEach { neighbor ->
                     HorizontalDivider()
                     NeighborRow(neighbor, session)
                 }
                 MeshMessages(state, session::send)
                 OutlinedButton(onClick = group::stopGroup) {
-                    Text(stringResource(R.string.mesh_stop))
+                    Text(stringResource(if (advanced) R.string.mesh_stop else R.string.invite_leave))
                 }
             } else {
-                Button(onClick = {
-                    if (ClusterSession.permissions.all {
-                            context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
-                        }) {
-                        session.start()
-                    } else {
-                        requestPermissions.launch(ClusterSession.permissions.toTypedArray())
-                    }
-                }) {
-                    Text(stringResource(R.string.mesh_start))
+                if (voice.phase != VoicePhase.Idle) VoiceControls(group, null)
+                if (advanced) {
+                    Button(onClick = { start(null, false) }) { Text(stringResource(R.string.mesh_start)) }
+                } else {
+                    GroupInvitationEntry { invite, revealQr -> start(invite, revealQr) }
                 }
             }
         }
@@ -110,16 +147,17 @@ internal fun ClusterPanel() {
 }
 
 @Composable
-private fun VoiceControls(group: VoiceGroup) {
+private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
     val context = LocalContext.current
     val voice by group.voiceState.collectAsState()
     val mesh by group.meshState.collectAsState()
     var code by remember { mutableStateOf("") }
+    val sessionCode = invitation?.code ?: code
     val requestAudio = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            group.start(code)
+            group.start(sessionCode)
         } else {
             group.permissionDenied()
         }
@@ -155,20 +193,24 @@ private fun VoiceControls(group: VoiceGroup) {
             if (voice.phase == VoicePhase.Failed) Text(stringResource(R.string.voice_failed))
             if (voice.phase == VoicePhase.LinkLost) Text(stringResource(R.string.voice_link_lost))
             if (mesh.neighbors.any { it.status == NeighborStatus.Connected }) {
-                Text(stringResource(R.string.voice_setup), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { if (it.length <= 32) code = it },
-                    label = { Text(stringResource(R.string.voice_code)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                if (invitation == null) {
+                    Text(stringResource(R.string.voice_setup), style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { if (it.length <= 32) code = it },
+                        label = { Text(stringResource(R.string.voice_code)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                } else {
+                    Text(stringResource(R.string.invite_voice_hint), style = MaterialTheme.typography.bodyMedium)
+                }
                 Button(
-                    enabled = code.trim().length >= 6,
+                    enabled = sessionCode.trim().length >= 6,
                     onClick = {
                         val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
                             .filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                        if (missing.isEmpty()) group.start(code)
+                        if (missing.isEmpty()) group.start(sessionCode)
                         else requestAudio.launch(missing.toTypedArray())
                     },
                 ) { Text(stringResource(R.string.voice_start)) }

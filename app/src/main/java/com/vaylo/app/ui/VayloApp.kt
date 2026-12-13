@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +42,8 @@ fun VayloApp() {
     val context = LocalContext.current.applicationContext
     val group = remember(context) { VoiceGroup.get(context) }
     val voice by group.voiceState.collectAsState()
-    var meshMode by rememberSaveable { mutableStateOf(voice.phase.active) }
+    val mesh by group.meshState.collectAsState()
+    var mode by rememberSaveable { mutableStateOf(GroupMode.Invite) }
     var nearbyState by remember { mutableStateOf(NearbyState()) }
     val session = remember(context) { WifiDirectSession(context) { nearbyState = it } }
     DisposableEffect(session) { onDispose { session.close() } }
@@ -55,13 +57,35 @@ fun VayloApp() {
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                 key(section) {
                     SectionScreen(section) {
-                        OutlinedButton(
-                            onClick = { meshMode = !meshMode },
-                            enabled = !nearbyState.status.active && !voice.phase.active,
-                        ) {
-                            Text(stringResource(if (meshMode) R.string.mesh_use_direct else R.string.mesh_use_cluster))
+                        if (mode == GroupMode.Invite) {
+                            ClusterPanel(advanced = false)
+                            if (!mesh.status.active && !voice.phase.active) {
+                                TextButton(onClick = { mode = GroupMode.ManualMesh }) {
+                                    Text(stringResource(R.string.invite_advanced))
+                                }
+                            }
+                        } else {
+                            val canSwitch = !nearbyState.status.active && !mesh.status.active && !voice.phase.active
+                            TextButton(onClick = { mode = GroupMode.Invite }, enabled = canSwitch) {
+                                Text(stringResource(R.string.invite_back))
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    mode = if (mode == GroupMode.ManualMesh) GroupMode.Direct else GroupMode.ManualMesh
+                                },
+                                enabled = canSwitch,
+                            ) {
+                                Text(stringResource(
+                                    if (mode == GroupMode.ManualMesh) R.string.mesh_use_direct
+                                    else R.string.invite_manual_mesh,
+                                ))
+                            }
+                            when (mode) {
+                                GroupMode.ManualMesh -> ClusterPanel(advanced = true)
+                                GroupMode.Direct -> NearbyConnectionPanel(nearbyState, session)
+                                GroupMode.Invite -> Unit
+                            }
                         }
-                        if (meshMode) ClusterPanel() else NearbyConnectionPanel(nearbyState, session)
                     }
                 }
             }
@@ -91,3 +115,5 @@ fun VayloApp() {
         }
     }
 }
+
+private enum class GroupMode { Invite, ManualMesh, Direct }

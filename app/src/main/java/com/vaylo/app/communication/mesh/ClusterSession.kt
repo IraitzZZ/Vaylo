@@ -21,6 +21,7 @@ import com.google.android.gms.nearby.connection.PayloadCallback
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
 import com.vaylo.app.communication.voice.VoiceFrame
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -50,6 +51,7 @@ internal data class ClusterState(
     val route: ObservedRoute? = null,
     val transferFailed: Boolean = false,
     val atCapacity: Boolean = false,
+    val invitation: GroupInvite? = null,
 )
 
 // Compose renders snapshots. Nearby callbacks and relay decisions are serialized on the main looper.
@@ -66,13 +68,15 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
     private val pendingVoiceInput = AtomicInteger()
     private val voiceTransfers = mutableMapOf<Long, VoiceTransfer>()
     private val pendingAttempts = mutableMapOf<String, Any>()
+    private val inviteProofs = mutableMapOf<String, InviteProof>()
+    private val inviteRequests = mutableMapOf<String, Int>()
     private var state = ClusterState()
         set(value) {
             field = value
             publish(value)
         }
 
-    fun start() {
+    fun start(invitation: GroupInvite? = null) {
         if (state.status.active) return
         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(app) != ConnectionResult.SUCCESS) {
             state = ClusterState(ClusterStatus.Unavailable)
@@ -88,13 +92,14 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         participant = sender
         val alias = meshAlias(sender)
         val nearby = Nearby.getConnectionsClient(app)
-        val service = "${app.packageName}.mesh.v1"
+        val service = if (invitation == null) "${app.packageName}.mesh.v1"
+            else "${app.packageName}.invite.v1.${invitation.serviceSuffix()}"
         client = nearby
         relay = MeshRelay(sender) { neighbors, message ->
             nearby.sendPayload(neighbors, Payload.fromBytes(message.encode()))
                 .addOnFailureListener { inSession(run) { state = state.copy(transferFailed = true) } }
         }
-        state = ClusterState(ClusterStatus.Starting, alias)
+        state = ClusterState(ClusterStatus.Starting, alias, invitation = invitation)
         nearby.startAdvertising(
             alias, service, lifecycle(run, nearby),
             AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build(),
@@ -131,7 +136,10 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         nearby.requestConnection(state.alias, endpoint, lifecycle(run, nearby))
             .addOnFailureListener {
                 inSession(run) {
-                    if (neighbor(endpoint)?.status == NeighborStatus.Connecting) disconnected(endpoint)
+                    if (neighbor(endpoint)?.status == NeighborStatus.Connecting) {
+                        disconnected(endpoint)
+                        if (state.invitation != null) scheduleInviteConnection(run, endpoint, 1_800)
+                    }
                 }
             }
     }
@@ -202,6 +210,8 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         voiceReceiver = null
         voiceTransfers.clear()
         pendingAttempts.clear()
+        inviteProofs.clear()
+        inviteRequests.clear()
         main.removeCallbacksAndMessages(null)
         nearby?.stopDiscovery()
         nearby?.stopAdvertising()
@@ -217,6 +227,11 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                     update(old.copy(discovered = true))
                 } else if (state.neighbors.size < MAX_NEIGHBORS) {
                     update(MeshNeighbor(endpointId, info.endpointName.take(40), NeighborStatus.Found, discovered = true))
+                }
+                if (state.invitation != null && neighbor(endpointId)?.canConnect == true) {
+                    // Offset simultaneous requests without assigning a permanent initiator.
+                    val delay = if (state.alias < info.endpointName) 0L else 1_200L
+                    scheduleInviteConnection(run, endpointId, delay)
                 }
             }
         }
@@ -237,7 +252,11 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
             inSession(run) {
                 val old = neighbor(endpointId)
-                if ((old == null && state.neighbors.size >= MAX_NEIGHBORS) || info.authenticationDigits.isBlank()) {
+                val invite = state.invitation
+                val linkToken = if (invite != null) info.rawAuthenticationToken else null
+                val invalid = if (invite == null) info.authenticationDigits.isBlank()
+                    else linkToken == null || linkToken.isEmpty()
+                if ((old == null && state.neighbors.size >= MAX_NEIGHBORS) || invalid) {
                     nearby.rejectConnection(endpointId)
                     if (old?.status == NeighborStatus.Connecting) disconnected(endpointId)
                     return@inSession
@@ -249,7 +268,15 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                     endpointId, info.endpointName.take(40), NeighborStatus.Verify,
                     info.authenticationDigits, old?.discovered == true,
                 ))
-                expireConnection(run, endpointId, NeighborStatus.Verify)
+                if (invite != null && linkToken != null) {
+                    inviteProofs[endpointId] = InviteProof(
+                        invite.proof(linkToken, info.isIncomingConnection),
+                        invite.proof(linkToken, !info.isIncomingConnection),
+                    )
+                    verify(endpointId, matches = true)
+                } else {
+                    expireConnection(run, endpointId, NeighborStatus.Verify)
+                }
             }
         }
 
@@ -257,8 +284,20 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
             inSession(run) {
                 val old = neighbor(endpointId)
                 if (result.status.isSuccess && old?.status == NeighborStatus.AwaitingPeer) {
-                    pendingAttempts.remove(endpointId)
-                    update(old.copy(status = NeighborStatus.Connected))
+                    val proof = inviteProofs[endpointId]
+                    if (state.invitation == null) {
+                        markConnected(old)
+                    } else if (proof == null) {
+                        rejectInvite(endpointId)
+                    } else if (proof.payloadId == null) {
+                        val payload = Payload.fromBytes(proof.outgoing)
+                        proof.payloadId = payload.id
+                        nearby.sendPayload(endpointId, payload).addOnFailureListener {
+                            inSession(run) {
+                                if (inviteProofs[endpointId] === proof) rejectInvite(endpointId)
+                            }
+                        }
+                    }
                 } else if (result.status.isSuccess && old?.status == NeighborStatus.Connected) {
                     // Incoming and outgoing requests can share callbacks for the same endpoint.
                     return@inSession
@@ -276,6 +315,18 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
             if (payload.type != Payload.Type.BYTES) return
             val bytes = payload.asBytes() ?: return
+            if (GroupInvite.isProof(bytes)) {
+                if (bytes.size == 33) inSession(run) {
+                    val proof = inviteProofs[endpointId] ?: return@inSession
+                    if (MessageDigest.isEqual(bytes, proof.expected)) {
+                        proof.received = true
+                        completeInvite(endpointId, proof)
+                    } else {
+                        rejectInvite(endpointId)
+                    }
+                }
+                return
+            }
             if (VoiceFrame.isVoice(bytes)) {
                 val frame = VoiceFrame.decode(bytes) ?: return
                 if (pendingVoiceInput.incrementAndGet() > 48) {
@@ -314,6 +365,16 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
             if (update.status == PayloadTransferUpdate.Status.IN_PROGRESS) return
             inSession(run) {
+                val proof = inviteProofs[endpointId]
+                if (proof != null && proof.payloadId == update.payloadId) {
+                    if (update.status == PayloadTransferUpdate.Status.SUCCESS) {
+                        proof.sent = true
+                        completeInvite(endpointId, proof)
+                    } else {
+                        rejectInvite(endpointId)
+                    }
+                    return@inSession
+                }
                 if (voiceTransfers.remove(update.payloadId) == null &&
                     update.status == PayloadTransferUpdate.Status.FAILURE
                 ) state = state.copy(transferFailed = true)
@@ -347,6 +408,7 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
 
     private fun disconnected(endpoint: String) {
         pendingAttempts.remove(endpoint)
+        inviteProofs.remove(endpoint)
         val transfers = voiceTransfers.filterValues { it.endpoint == endpoint }.keys
         transfers.forEach { client?.cancelPayload(it) }
         voiceTransfers.keys.removeAll(transfers)
@@ -358,6 +420,39 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         main.post {
             if (epoch == run && client != null) block()
         }
+    }
+
+    private fun markConnected(neighbor: MeshNeighbor) {
+        pendingAttempts.remove(neighbor.endpoint)
+        update(neighbor.copy(status = NeighborStatus.Connected, code = null))
+    }
+
+    private fun scheduleInviteConnection(run: Int, endpoint: String, delay: Long) {
+        main.postDelayed({
+            val attempts = inviteRequests[endpoint] ?: 0
+            if (epoch == run && attempts < 2 && neighbor(endpoint)?.canConnect == true) {
+                inviteRequests[endpoint] = attempts + 1
+                connect(endpoint)
+            }
+        }, delay)
+    }
+
+    private fun completeInvite(endpoint: String, proof: InviteProof) {
+        if (!proof.sent || !proof.received) return
+        val peer = neighbor(endpoint)?.takeIf { it.status == NeighborStatus.AwaitingPeer } ?: return
+        inviteProofs.remove(endpoint)
+        markConnected(peer)
+    }
+
+    private fun rejectInvite(endpoint: String) {
+        client?.disconnectFromEndpoint(endpoint)
+        disconnected(endpoint)
+    }
+
+    private class InviteProof(val outgoing: ByteArray, val expected: ByteArray) {
+        var payloadId: Long? = null
+        var sent = false
+        var received = false
     }
 
     private data class VoiceTransfer(val endpoint: String, val local: Boolean)

@@ -39,10 +39,37 @@ entrega, continuidad de la ruta ni reintentos.
 El modo malla necesita Google Play Services y permisos adicionales de
 Bluetooth. Google documenta el transporte entre vecinos sin conexión a
 internet, además de recopilación de métricas de uso y datos de dispositivo
-según los ajustes de diagnóstico. Los enlaces se confirman con un código en
-ambos móviles. Cada retransmisor puede leer el texto. El modo Wi-Fi Direct
+según los ajustes de diagnóstico. En el modo manual, los enlaces se confirman
+comparando un código en ambos móviles. Cada retransmisor puede leer el texto. El modo Wi-Fi Direct
 usa las API de Android y permanece disponible en dispositivos compatibles.
 [Topología Cluster](https://developers.google.com/nearby/connections/strategies) · [Datos de Nearby](https://developers.google.com/nearby/connections/overview#data_collection)
+
+### Crear un grupo o unirse
+
+1. En **Grupo**, pulsa **Crear grupo** y muestra el QR. Debajo aparece también
+   el código de ocho caracteres.
+2. En otro móvil, pulsa **Unirse a un grupo** y escanea el QR. Si la cámara
+   no está disponible, utiliza **Introducir código**.
+3. Vaylo busca y conecta automáticamente los móviles cercanos con la misma
+   invitación. La lista muestra los vecinos conectados directamente. Cualquier
+   participante puede volver a mostrar la invitación.
+4. Pulsa **Iniciar voz continua** si quieres hablar con el grupo. La app usa el
+   código de la invitación para la sesión de voz. Usa **Silenciar micrófono**
+   para dejar de enviar tu voz o **Dejar de oír** para silenciar la recepción.
+
+El QR contiene la versión del formato y el código de invitación. Cada móvil
+sigue usando Nearby Cluster y puede comunicarse o retransmitir con otros
+vecinos aunque se marche quien creó el grupo. La conexión requiere un vecino
+cercano con el mismo código y los permisos de Dispositivos cercanos. Vaylo
+comprueba que el vecino conoce la invitación antes de aceptar texto o voz.
+Comparte el código con quienes quieras invitar. El código corto no acredita
+la identidad de la persona ni proporciona privacidad de extremo a extremo.
+El escáner usa [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded)
+con licencia Apache 2.0 y procesa el QR en el dispositivo.
+
+**Opciones avanzadas de conexión** conserva la malla manual con comparación
+de códigos y el modo Wi-Fi Direct. El escaneo y el enlace automático siguen
+pendientes de comprobación en móviles.
 
 ### Voz experimental
 
@@ -52,8 +79,8 @@ móviles, el audio multihop y el uso de intercomunicadores siguen pendientes
 de prueba física. El resultado previo corresponde al texto.
 
 El modo usa la misma malla local y un servicio de Android en primer plano.
-Los participantes introducen el mismo código de sesión antes de salir.
-El código identifica la sesión y cada vecino confirma su enlace con Nearby.
+La voz reutiliza el código del grupo por invitación. En el modo manual,
+los participantes introducen el mismo código de voz antes de salir.
 Los retransmisores pueden escuchar las tramas que reciben. Usa un código nuevo
 en cada salida de prueba y evita compartir audio privado.
 
@@ -68,12 +95,11 @@ El alcance, la latencia, el eco y el consumo siguen sin medirse.
 
 #### Prueba de voz pendiente
 
-1. Con los móviles quietos, conecta dos vecinos como en la prueba de texto.
+1. Con los móviles quietos, conecta dos vecinos mediante una invitación.
    Apaga los datos móviles, desconecta ambos del router y mantén Wi-Fi y
-   Bluetooth activos. En cada móvil, introduce el mismo código y pulsa
-   **Iniciar voz continua**.
+   Bluetooth activos. Pulsa **Iniciar voz continua** en cada móvil.
 2. Hablad a la vez. Comprueba por separado **Silenciar micrófono** y
-   **Ensordecer**. Bloquea una pantalla y comprueba la continuidad.
+   **Dejar de oír**. Bloquea una pantalla y comprueba la continuidad.
 3. Revisa los nombres de **Micrófono** y **Salida**. Si hay un
    intercomunicador compatible, conéctalo, comprueba ambos sentidos y
    desconéctalo durante la sesión. Comprueba si vuelve al audio del móvil.
@@ -87,7 +113,8 @@ El alcance, la latencia, el eco y el consumo siguen sin medirse.
 1. Instala el APK debug en A, B y C con Android 13 o posterior y Google Play
    Services compatible. Apaga los datos móviles, desconecta el router y
    mantén encendidos Wi-Fi y Bluetooth.
-2. Abre **Grupo → Abrir malla experimental** e inicia la malla en los tres.
+2. Abre **Grupo → Opciones avanzadas de conexión** e inicia la malla manual
+   en los tres.
    Coloca B entre A y C. Confirma los códigos de A–B y B–C. A y C deben
    estar fuera de alcance directo y cada uno debe mostrar solo a B conectado.
 3. Envía un texto distinto de A a C y de C a A. El receptor debe mostrar
@@ -102,7 +129,8 @@ El alcance, la latencia, el eco y el consumo siguen sin medirse.
    posteriores con Wi-Fi Direct. Apaga los datos móviles, desconecta ambos
    del router y mantén el Wi-Fi encendido. Activa también la ubicación
    del sistema para habilitar el descubrimiento.
-2. Abre **Grupo** y pulsa **Buscar dispositivos** en ambos. Concede el permiso
+2. Abre **Grupo → Opciones avanzadas de conexión → Volver a Wi-Fi Direct**
+   y pulsa **Buscar dispositivos** en ambos. Concede el permiso
    de Dispositivos cercanos. En uno de los móviles, elige el otro y acepta la
    invitación de Android en el receptor si aparece.
 3. Espera a que ambos indiquen **Canal de texto conectado**. Envía un mensaje
