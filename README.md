@@ -46,6 +46,10 @@ usa las API de Android y permanece disponible en dispositivos compatibles.
 
 ### Crear un grupo o unirse
 
+El responsable del proyecto probó el flujo QR en dos móviles Android.
+Tras escanear el código, los móviles se conectaron automáticamente al cabo
+de unos segundos en esa prueba.
+
 1. En **Grupo**, pulsa **Crear grupo** y muestra el QR. Debajo aparece también
    el código de ocho caracteres.
 2. En otro móvil, pulsa **Unirse a un grupo** y escanea el QR. Si la cámara
@@ -68,15 +72,14 @@ El escáner usa [ZXing Android Embedded](https://github.com/journeyapps/zxing-an
 con licencia Apache 2.0 y procesa el QR en el dispositivo.
 
 **Opciones avanzadas de conexión** conserva la malla manual con comparación
-de códigos y el modo Wi-Fi Direct. El escaneo y el enlace automático siguen
-pendientes de comprobación en móviles.
+de códigos y el modo Wi-Fi Direct.
 
 ### Voz experimental
 
-El APK debug incluye voz continua en **Grupo → Malla experimental**.
+El APK debug incluye voz continua en **Grupo**, después de conectarse a un grupo.
 La compilación del prototipo está verificada. La transmisión de voz entre dos
 móviles, el audio multihop y el uso de intercomunicadores siguen pendientes
-de prueba física. El resultado previo corresponde al texto.
+de prueba física. La retransmisión ya comprobada corresponde al texto.
 
 El modo usa la misma malla local y un servicio de Android en primer plano.
 La voz reutiliza el código del grupo por invitación. En el modo manual,
@@ -93,20 +96,29 @@ La captura, la reproducción y las radios activas pueden aumentar el consumo.
 El alcance, la latencia, el eco y el consumo siguen sin medirse.
 [G.711](https://www.itu.int/rec/T-REC-G.711) · [Envío de datos en Nearby](https://developers.google.com/nearby/connections/android/exchange-data)
 
-#### Prueba de voz pendiente
+#### Prueba de voz en dos móviles, pendiente
 
-1. Con los móviles quietos, conecta dos vecinos mediante una invitación.
+1. En un lugar seguro y sin conducir, conecta A y B mediante una invitación.
    Apaga los datos móviles, desconecta ambos del router y mantén Wi-Fi y
-   Bluetooth activos. Pulsa **Iniciar voz continua** en cada móvil.
-2. Hablad a la vez. Comprueba por separado **Silenciar micrófono** y
-   **Dejar de oír**. Bloquea una pantalla y comprueba la continuidad.
-3. Revisa los nombres de **Micrófono** y **Salida**. Si hay un
-   intercomunicador compatible, conéctalo, comprueba ambos sentidos y
-   desconéctalo durante la sesión. Comprueba si vuelve al audio del móvil.
-4. Repite con A–B–C, con A y C fuera de alcance directo y cada uno enlazado
-   solo con B. Activa la voz con el mismo código en los tres. Comprueba A→C
-   y C→A, y que B puede seguir retransmitiendo con sus propios controles
-   silenciados. Termina la sesión de B y comprueba que cesa el audio.
+   Bluetooth activos. Separa a las dos personas lo suficiente para que no se
+   oigan directamente, sin perder el enlace.
+2. Pulsa **Iniciar voz continua** en los dos móviles, concede el permiso de
+   micrófono y espera a que ambos indiquen **Sesión de voz activa**. Revisa
+   **Micrófono** y **Salida** para identificar el audio que usa cada móvil.
+3. Con los dos controles desactivados, di una frase de A a B y otra de B a A.
+   Después, hablad unos segundos a la vez para comprobar el audio simultáneo.
+4. En A, activa **Silenciar micrófono**. B debe dejar de oír a A, mientras que
+   A debe seguir oyendo a B. Desactiva el control y comprueba que se recupera
+   el audio de A en B.
+5. En A, activa **Dejar de oír** con el micrófono sin silenciar. A debe dejar
+   de oír a B, mientras que B debe seguir oyendo a A. Desactiva el control y
+   comprueba que A vuelve a oír a B. Repite ambos controles en B.
+6. Pulsa **Terminar voz y desconectar**. Comprueba que cesa el audio y que
+   Android deja de mostrar el indicador de micrófono de Vaylo.
+
+La prueba sin intercomunicadores usa el micrófono y el altavoz de cada móvil.
+La compatibilidad con intercomunicadores y la voz multihop requieren pruebas
+físicas aparte.
 
 ### Comprobación de texto en tres móviles
 
