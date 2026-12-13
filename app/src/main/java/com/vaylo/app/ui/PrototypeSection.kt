@@ -73,7 +73,7 @@ internal data class PrototypeFeature(
 )
 
 @Composable
-internal fun SectionScreen(section: PrototypeSection) {
+internal fun SectionScreen(section: PrototypeSection, groupContent: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .widthIn(max = 640.dp)
@@ -90,7 +90,10 @@ internal fun SectionScreen(section: PrototypeSection) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = stringResource(R.string.prototype_status),
+                text = stringResource(
+                    if (section == PrototypeSection.Group) R.string.nearby_prototype_status
+                    else R.string.prototype_status,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -108,6 +111,7 @@ internal fun SectionScreen(section: PrototypeSection) {
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
+        if (section == PrototypeSection.Group) groupContent()
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,

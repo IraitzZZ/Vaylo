@@ -2,6 +2,37 @@
 <resources>
     <string name="app_name" translatable="false">Vaylo</string>
     <string name="prototype_status">Prototipo visual · Funciones en preparación</string>
+    <string name="nearby_prototype_status">Prototipo experimental · Dos móviles</string>
+    <string name="nearby_title">Conexión de prueba</string>
+    <string name="nearby_idle">Abre Grupo en ambos móviles y busca dispositivos en los dos.</string>
+    <string name="nearby_starting">Preparando Wi-Fi Direct…</string>
+    <string name="nearby_searching">Buscando dispositivos. Elige únicamente el otro móvil con Vaylo.</string>
+    <string name="nearby_pairing">Esperando la conexión Wi-Fi Direct. Acepta la invitación de Android en el otro móvil si aparece.</string>
+    <string name="nearby_opening">Wi-Fi Direct enlazado. Abriendo el canal de texto…</string>
+    <string name="nearby_connected">Canal de texto conectado. Envía un mensaje de prueba.</string>
+    <string name="nearby_closing">Cerrando la sesión local…</string>
+    <string name="nearby_permission_denied">Permite Dispositivos cercanos para buscar. Puedes habilitarlo en los ajustes de Vaylo.</string>
+    <string name="nearby_unsupported">Wi-Fi Direct no está disponible en este dispositivo.</string>
+    <string name="nearby_wifi_off">Activa el Wi-Fi e inicia la búsqueda otra vez.</string>
+    <string name="nearby_location_off">Activa la ubicación del sistema para que Android permita buscar. Vaylo no lee tu ubicación.</string>
+    <string name="nearby_existing_group">Ya hay una conexión Wi-Fi Direct activa. Ciérrala en los ajustes del dispositivo antes de buscar.</string>
+    <string name="nearby_busy">Wi-Fi Direct está ocupado. Espera un momento y vuelve a buscar.</string>
+    <string name="nearby_discovery_failed">No se pudo iniciar la búsqueda. Comprueba el Wi-Fi y vuelve a intentarlo.</string>
+    <string name="nearby_search_finished">La búsqueda terminó. Para continuar, busca otra vez en los dos móviles.</string>
+    <string name="nearby_connection_failed">No se pudo completar la conexión. Comprueba la invitación y vuelve a buscar en ambos móviles.</string>
+    <string name="nearby_cancelled">Operación cancelada.</string>
+    <string name="nearby_disconnected">Sesión desconectada.</string>
+    <string name="nearby_link_lost">Se perdió la conexión. Vuelve a buscar en ambos móviles.</string>
+    <string name="nearby_discover">Buscar dispositivos</string>
+    <string name="nearby_unknown_peer">Dispositivo sin nombre</string>
+    <string name="nearby_connect">Conectar con %1$s</string>
+    <string name="nearby_cancel">Cancelar</string>
+    <string name="nearby_disconnect">Desconectar</string>
+    <string name="nearby_example">Hola desde Vaylo</string>
+    <string name="nearby_message_label">Mensaje de prueba</string>
+    <string name="nearby_send">Enviar mensaje</string>
+    <string name="nearby_sent">Mensaje enviado por el enlace local.</string>
+    <string name="nearby_received">Último mensaje recibido</string>
     <string name="nav_group">Grupo</string>
     <string name="nav_routes">Rutas</string>
     <string name="nav_alerts">Avisos</string>

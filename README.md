@@ -21,11 +21,30 @@ de Android. El prototipo está pensado para Android 13 o posterior.
 
 ## Estado del proyecto
 
-La app está en **fase de prototipo visual**. En el código ya están la
-navegación y las pantallas de Grupo, Rutas, Avisos y Moto. Sus contenidos
-describen funciones previstas. La comunicación entre móviles, el alcance
-en carretera, la compatibilidad con intercomunicadores y la retransmisión
-entre móviles siguen pendientes de validación.
+Vaylo está en **fase de prototipo**. Grupo incluye un prototipo experimental
+de conexión Wi-Fi Direct para descubrir dos móviles cercanos y enviar texto
+de prueba entre ellos sin internet ni servidor externo. El enlace todavía
+está pendiente de validación en dos móviles físicos. Rutas, Avisos y Moto
+siguen siendo prototipos visuales. El alcance en carretera, el audio con
+intercomunicadores y la retransmisión son trabajos posteriores.
+
+### Comprobación manual en dos móviles
+
+1. Compila e instala la variante de depuración en dos móviles Android 13 o
+   posteriores con Wi-Fi Direct. Apaga los datos móviles, desconecta ambos
+   del router y mantén el Wi-Fi encendido. Activa también la ubicación
+   del sistema para habilitar el descubrimiento.
+2. Abre **Grupo** y pulsa **Buscar dispositivos** en ambos. Concede el permiso
+   de Dispositivos cercanos. En uno de los móviles, elige el otro y acepta la
+   invitación de Android en el receptor si aparece.
+3. Espera a que ambos indiquen **Canal de texto conectado**. Envía un mensaje
+   distinto en cada sentido y comprueba el texto recibido en el otro móvil.
+4. Pulsa **Desconectar** en uno y comprueba el aviso en el otro. Reinicia la
+   búsqueda en ambos. Comprueba también **Cancelar** durante la búsqueda.
+
+El prototipo utiliza el nombre de dispositivo que muestra Android y conserva
+en memoria el último mensaje recibido. Usa solo texto de prueba. El canal de
+la aplicación todavía carece de autenticación y cifrado propios.
 
 ## Funciones previstas
 
@@ -45,5 +64,9 @@ genera una compilación de depuración desde PowerShell.
 ```powershell
 .\gradlew.bat :app:assembleDebug
 ```
+
+Para compilar desde la terminal, apunta `JAVA_HOME` a un JDK 17 disponible
+o añade su carpeta `bin` al `PATH`. Instala la plataforma Android 36 desde
+el gestor de SDK de Android Studio si aún falta.
 
 La licencia del proyecto está pendiente de elección.
