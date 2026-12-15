@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Recorre Vaylo, una app Android de código abierto para grupos de coches y motos.">
+  <title>Vaylo — La ruta sigue</title>
+  <link rel="icon" href="./assets/vaylo.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./player.js"></script>
+</head>
+<body>
+  <header class="site-header" id="inicio">
+    <div class="wrap site-nav">
+      <a class="brand site-brand" href="#inicio"><img src="./assets/vaylo.png" alt="">vaylo<span>.</span></a>
+      <nav aria-label="Navegación principal">
+        <a href="#demo">Demo</a>
+        <a href="#funciones">Funciones</a>
+        <a href="https://www.instagram.com/vaylo.riders/" target="_blank" rel="noopener noreferrer">Novedades ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="landing" aria-labelledby="landing-title">
+      <div class="wrap landing-grid">
+        <div class="landing-copy">
+          <p class="eyebrow"><span></span> ANDROID · CÓDIGO ABIERTO</p>
+          <h1 id="landing-title">En contacto,<br> <em>sin cobertura.</em></h1>
+          <p class="landing-description">Vaylo es una app para grupos de coches y motos. Los móviles cercanos pueden intercambiar mensajes por conexión directa cuando se pierde la señal móvil.</p>
+          <div class="landing-actions">
+            <a class="landing-cta" href="#demo" id="show-demo"><span aria-hidden="true">↓</span> Ver la demo</a>
+            <a class="landing-link" href="#proyecto">Cómo funciona <span aria-hidden="true">↓</span></a>
+          </div>
+          <p class="landing-note">En desarrollo · Previsión de lanzamiento entre diciembre de 2026 y enero de 2027</p>
+        </div>
+        <div class="landing-visual" aria-hidden="true">
+          <div class="signal-orbit"></div>
+          <div class="preview">
+            <div class="preview-bar"><img src="./assets/vaylo.png" alt=""><span>Grupo de ruta</span><span class="preview-status"><i></i> Enlace local</span></div>
+            <div class="preview-map"><canvas id="landing-map" width="640" height="420"></canvas><span>Picos de Europa</span></div>
+            <div class="preview-message"><span class="preview-avatar">M</span><div><strong>Marta</strong><small>Nos vemos en el mirador.</small></div><time>09:41</time></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="theater" id="demo" aria-label="Recorrido interactivo de Vaylo">
+      <div class="theater-pin" id="theater-pin" hidden>
+        <div class="tour-stage">
+          <div class="viewport" id="viewport" aria-hidden="true">
+            <div class="camera-rig" id="camera">
+              <div class="handset" id="device">
+                <div class="glass">
+                  <div class="phone-status"><span>09:41</span><i></i><span>◔ &nbsp;▰</span></div>
+                  <header class="app-top"><span><img src="./assets/vaylo.png" alt="">vaylo.</span><span class="local"><i></i> Enlace local</span></header>
+                  <div class="app-main" id="app-main"></div>
+                  <div class="app-nav" id="app-nav"></div>
+                  <div class="gesture"></div>
+                </div>
+                <div class="pointer" id="pointer"></div>
+              </div>
+            </div>
+          </div>
+          <div class="tour-copy">
+            <p class="eyebrow"><span></span><b id="tour-chapter">SIMULACIÓN DE LA APP</b></p>
+            <h2 id="tour-title">Una salida con Vaylo.</h2>
+            <p id="tour-description">Desplázate para ver cómo se comunica el grupo y qué funciones están previstas.</p>
+            <div class="tour-steps">
+              <button type="button" id="tour-prev" aria-label="Escena anterior">↑</button>
+              <span id="tour-count">01 / 33</span>
+              <button type="button" id="tour-next" aria-label="Escena siguiente">↓</button>
+            </div>
+          </div>
+        </div>
+        <div class="tour-dock">
+          <div class="tour-track" id="tour-track" aria-hidden="true"></div>
+          <nav class="chapter-nav" id="chapter-nav" aria-label="Capítulos de la demo"></nav>
+          <a class="tour-skip" href="#proyecto">Ir al proyecto <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <noscript><p class="wrap">Activa JavaScript para ver la simulación. <a href="#proyecto">Ir al proyecto ↓</a></p></noscript>
+    </section>
+    <section class="overview" id="proyecto">
+      <div class="wrap overview-grid">
+        <header><p class="eyebrow"><span></span> EL PROYECTO</p><h2>En carretera.<br>En contacto.</h2></header>
+        <div class="overview-copy"><p>Vaylo nace para ayudar a grupos de coches y motos a coordinarse cuando la cobertura móvil desaparece. Los móviles cercanos se comunican entre sí, sin un servidor central propio.</p><p>El prototipo intercambia texto por Wi-Fi Direct y Nearby Connections y permite crear grupos por QR o código. La retransmisión entre móviles y la voz continua siguen en fase experimental.</p></div>
+      </div>
+      <div class="wrap product-cards">
+        <article><span aria-hidden="true">↔</span><h3>Mensajes entre móviles</h3><p>El prototipo intercambia texto con dispositivos cercanos mediante Wi-Fi Direct y Nearby Connections.</p></article>
+        <article><span aria-hidden="true">⊞</span><h3>Grupos por QR o código</h3><p>Crea una salida y comparte la invitación con tus compañeros antes de poneros en marcha.</p></article>
+        <article><span aria-hidden="true">⌁</span><h3>Rutas, avisos y garaje</h3><p>La hoja de ruta incluye recorridos sin conexión, avisos de carretera y mantenimiento del vehículo.</p></article>
+      </div>
+    </section>
+    <section class="roadmap" id="funciones">
+      <div class="wrap">
+        <header class="roadmap-head"><div><p class="eyebrow"><span></span> HOJA DE RUTA</p><h2>Lo que viene.</h2></div><p>30 funciones propuestas para preparar la salida, coordinar al grupo y volver con todo en orden. Cada ficha muestra cuándo te serviría.</p></header>
+        <nav class="roadmap-nav" id="roadmap-nav" aria-label="Categorías de la hoja de ruta" hidden></nav>
+        <div id="catalog"></div>
+        <noscript><p>El catálogo completo está disponible en el documento de producto del proyecto.</p></noscript>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="wrap"><div class="footer-main">
+        <div><p class="eyebrow"><span></span> LANZAMIENTO PREVISTO</p><h2>Finales de 2026<br>o enero de 2027.</h2><p>Publicaremos avances y actualizaciones en Instagram.</p><a class="primary" href="https://www.instagram.com/vaylo.riders/" target="_blank" rel="noopener noreferrer">@vaylo.riders ↗</a></div>
+        <img src="./assets/vaylo.png" alt="">
+      </div><div class="footer-end"><a class="brand" href="#inicio">vaylo<span>.</span></a><a href="#inicio">Volver arriba ↑</a></div></div>
+    </footer>
+  </main>
+</body>
+</html>
+
