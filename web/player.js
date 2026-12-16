@@ -292,7 +292,7 @@ next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, lastInd
 theater.addEventListener('wheel', (event) => {
   if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
   event.preventDefault();
-  window.scrollBy({ top: event.deltaY * .25, behavior: 'instant' });
+  window.scrollBy({ top: event.deltaY * .08, behavior: 'instant' });
 }, { passive: false });
 window.addEventListener('scroll', requestDraw, { passive: true });
 reducedMotion.addEventListener('change', requestDraw);
