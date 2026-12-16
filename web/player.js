@@ -13,7 +13,6 @@ const device = $('device');
 const viewport = $('viewport');
 const cursor = $('pointer');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const mobileDemo = matchMedia('(max-width: 760px), (pointer: coarse)');
 const featureScenes = [0, 2, 10, 16, 23, 29, 32];
 drawMap($('landing-map'), 0, 0);
 const clamp = (value) => Math.min(1, Math.max(0, value));
@@ -96,7 +95,7 @@ for (const [index, category] of categories.entries()) {
   jump.type = 'button';
   jump.className = 'watch-feature';
   jump.textContent = 'Ver capítulo en la demo ↗';
-  jump.addEventListener('click', () => goToScene(items[0].id + 1, { revealTheater: true }));
+  jump.addEventListener('click', () => goToScene(items[0].id + 1));
   copy.append(mark, heading, introduction, jump);
   header.append(image, copy);
   const list = document.createElement('ul');
@@ -205,7 +204,6 @@ let lastIndex = -1;
 let lastAction = null;
 let cameraScale = .8;
 let frame = 0;
-let mobileSceneIndex = 0;
 
 function describeScene(index) {
   const chapterIndex = chapters.findLastIndex(([, scene]) => scene <= index);
@@ -216,8 +214,7 @@ function describeScene(index) {
   tourTitle.textContent = index === 0 ? 'Una salida con Vaylo.' :
     index === stageLength - 1 ? 'La próxima salida.' : scenes[index].title;
   tourDescription.textContent = index === 0 ?
-    (mobileDemo.matches ? 'Pulsa las flechas para recorrer la app. Cada escena muestra una acción del grupo.' :
-      'Desplázate para recorrer la app. Cada escena muestra una acción del grupo.') :
+    'Desplázate para recorrer la app. Cada escena muestra una acción del grupo.' :
     index === 1 ? 'El prototipo permite crear un grupo e invitar a otros móviles por QR o código.' :
     index === stageLength - 1 ? 'Lanzamiento previsto entre diciembre de 2026 y enero de 2027. Habrá más funciones.' :
     feature.description;
@@ -252,11 +249,11 @@ function draw() {
   frame = 0;
   const rect = theater.getBoundingClientRect();
   const travel = Math.max(1, theater.offsetHeight - pin.offsetHeight);
-  const progress = mobileDemo.matches ? mobileSceneIndex / (stageLength - 1) : clamp(-rect.top / travel);
-  const step = mobileDemo.matches ? mobileSceneIndex + .64 : progress * stageLength;
-  const index = mobileDemo.matches ? mobileSceneIndex : Math.min(stageLength - 1, Math.floor(step));
-  const phase = mobileDemo.matches ? .64 : step - index;
-  const tapped = mobileDemo.matches || phase >= .57;
+  const progress = clamp(-rect.top / travel);
+  const step = progress * stageLength;
+  const index = Math.min(stageLength - 1, Math.floor(step));
+  const phase = step - index;
+  const tapped = phase >= .57;
   if (index !== lastIndex) {
     renderScene(index);
     describeScene(index);
@@ -315,16 +312,8 @@ function requestDraw() {
   if (!frame) frame = requestAnimationFrame(draw);
 }
 
-function goToScene(index, { revealTheater = false } = {}) {
+function goToScene(index) {
   const targetIndex = Math.max(0, Math.min(stageLength - 1, index));
-  if (mobileDemo.matches) {
-    mobileSceneIndex = targetIndex;
-    requestDraw();
-    if (revealTheater) {
-      theater.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
-    }
-    return;
-  }
   const travel = theater.offsetHeight - pin.offsetHeight;
   const start = window.scrollY + theater.getBoundingClientRect().top;
   window.scrollTo({
@@ -348,7 +337,7 @@ function advanceOneScene(direction) {
   gestureTimer = setTimeout(() => { gestureLocked = false; }, 750);
 }
 theater.addEventListener('wheel', (event) => {
-  if (mobileDemo.matches || event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
   if (lastIndex >= stageLength - 1) return;
   const direction = Math.sign(event.deltaY);
   if (direction < 0 && lastIndex <= 0) return;
@@ -356,18 +345,17 @@ theater.addEventListener('wheel', (event) => {
   advanceOneScene(direction);
 }, { passive: false });
 pin.addEventListener('touchstart', (event) => {
-  if (mobileDemo.matches) return;
   if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
 }, { passive: true });
 pin.addEventListener('touchmove', (event) => {
-  if (mobileDemo.matches || touchStartY === null) return;
+  if (touchStartY === null) return;
   if (lastIndex >= stageLength - 1) return;
   const delta = touchStartY - event.touches[0].clientY;
   if (delta < 0 && lastIndex <= 0) return;
   event.preventDefault();
 }, { passive: false });
 pin.addEventListener('touchend', (event) => {
-  if (mobileDemo.matches || touchStartY === null) return;
+  if (touchStartY === null) return;
   const endY = event.changedTouches[0]?.clientY ?? touchStartY;
   const delta = touchStartY - endY;
   touchStartY = null;
@@ -376,22 +364,13 @@ pin.addEventListener('touchend', (event) => {
   if (direction < 0 && lastIndex <= 0) return;
   advanceOneScene(direction);
 }, { passive: true });
-previous.addEventListener('click', () => goToScene(Math.max(0, (mobileDemo.matches ? mobileSceneIndex : lastIndex) - 1)));
-next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, (mobileDemo.matches ? mobileSceneIndex : lastIndex) + 1)));
+previous.addEventListener('click', () => goToScene(Math.max(0, lastIndex - 1)));
+next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, lastIndex + 1)));
 window.addEventListener('scroll', requestDraw, { passive: true });
 reducedMotion.addEventListener('change', requestDraw);
-mobileDemo.addEventListener('change', (event) => {
-  theater.classList.toggle('is-mobile', event.matches);
-  if (event.matches && lastIndex >= 0) mobileSceneIndex = lastIndex;
-  touchStartY = null;
-  lastIndex = -1;
-  lastAction = null;
-  requestDraw();
-});
 
 pin.hidden = false;
 theater.classList.add('is-ready');
-theater.classList.toggle('is-mobile', mobileDemo.matches);
 new ResizeObserver(() => {
   cameraScale = Math.min(viewport.clientHeight / 856, viewport.clientWidth / 416, 1.06);
   requestDraw();
