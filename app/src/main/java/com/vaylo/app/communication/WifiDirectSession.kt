@@ -141,6 +141,10 @@ internal class WifiDirectSession(
         )
     }
 
+    fun clearHistory() {
+        state = state.copy(messages = emptyList(), received = null)
+    }
+
     fun stop() {
         when (state.status) {
             NearbyStatus.Connected -> finish(NearbyStatus.Disconnected)

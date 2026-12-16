@@ -53,6 +53,8 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
                 Maintenance(bike) { save(book.save(it)) }
                 if (bike.history.isNotEmpty()) {
                     Text("Historial", style = MaterialTheme.typography.titleMedium)
+                    ExportText("Vaylo-mantenimiento.txt", bike.name + "\n" +
+                        bike.history.joinToString("\n") { "${it.date} · ${it.km} km · ${it.task}" })
                     bike.history.forEachIndexed { index, item ->
                         HorizontalDivider()
                         Text(item.task)

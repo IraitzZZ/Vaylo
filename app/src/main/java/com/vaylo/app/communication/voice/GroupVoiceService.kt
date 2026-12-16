@@ -45,7 +45,7 @@ internal class VoiceGroup private constructor(private val app: Context) {
     val mesh = ClusterSession(app) { next ->
         mutableMesh.value = next
         if (voiceState.value.phase == VoicePhase.Running && next.neighbors.none { it.status == NeighborStatus.Connected }) {
-            service?.end(VoicePhase.LinkLost)
+            service?.end(VoicePhase.LinkLost, keepMesh = true)
         }
     }
 
@@ -190,7 +190,12 @@ class GroupVoiceService : Service() {
         group.publish(group.voiceState.value.copy(deafened = value))
     }
 
-    internal fun end(phase: VoicePhase = VoicePhase.Idle) {
+    internal fun end(phase: VoicePhase = VoicePhase.Idle, keepMesh: Boolean = false) {
+        if (keepMesh) {
+            group.mesh.voiceReceiver = null
+            group.mesh.cancelLocalVoice()
+            ownsMesh = false
+        }
         cleanup(phase)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

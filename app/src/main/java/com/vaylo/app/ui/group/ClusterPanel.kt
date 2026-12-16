@@ -150,7 +150,8 @@ private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
     val voice by group.voiceState.collectAsState()
     val mesh by group.meshState.collectAsState()
     var code by remember { mutableStateOf("") }
-    val sessionCode = invitation?.code ?: code
+    var subgroup by rememberSaveable { mutableStateOf(false) }
+    val sessionCode = if (subgroup || invitation == null) code else invitation.code
     val requestAudio = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -184,14 +185,18 @@ private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
                 onClick = { group.service?.deafen(!voice.deafened) },
                 label = { Text(stringResource(R.string.voice_deafen)) },
             )
-            OutlinedButton(onClick = group::stopGroup) { Text(stringResource(R.string.voice_stop)) }
+            OutlinedButton(onClick = { group.service?.end(keepMesh = true) }) { Text("Terminar voz") }
         }
         else -> {
             if (voice.phase == VoicePhase.PermissionDenied) Text(stringResource(R.string.voice_permission))
             if (voice.phase == VoicePhase.Failed) Text(stringResource(R.string.voice_failed))
             if (voice.phase == VoicePhase.LinkLost) Text(stringResource(R.string.voice_link_lost))
             if (mesh.neighbors.any { it.status == NeighborStatus.Connected }) {
-                if (invitation == null) {
+                if (invitation != null) {
+                    FilterChip(selected = subgroup, onClick = { subgroup = !subgroup },
+                        label = { Text("Canal de voz por código") })
+                }
+                if (invitation == null || subgroup) {
                     Text(stringResource(R.string.voice_setup), style = MaterialTheme.typography.bodyMedium)
                     OutlinedTextField(
                         value = code,

@@ -184,9 +184,35 @@ Repetir recorrido guiado**. La preferencia queda guardada por instalación.
    la sesión para desconectar y limpiar los mensajes de este móvil. Los
    demás pueden conservar sus copias. Vaylo no llama a emergencias.
 
-La web presenta también ideas de futuro, como el diagnóstico OBD-II, la
-detección automática de baches y la navegación GPX. Esta versión se centra
-en los flujos manuales. Las fotos, el logotipo y Manrope proceden de
+## Las herramientas de la web en Android
+
+| Apartado | Qué encontrarás |
+| --- | --- |
+| **Grupo** | Mapa de enlaces directos y retransmisiones observadas, señales al compañero de detrás, canales de voz por código, bandeja de mensajes diferidos, reagrupamiento, malla sin anfitrión, historial de conexión y señales rápidas. |
+| **Carretera** | Avisos con caducidad y confirmación, filtros por tramo y sentido, detección de posibles baches, observaciones de viento, lluvia y niebla, muestras de cobertura móvil y avisos sobre el estado de la vía. |
+| **Rutas** | Paradas por autonomía, encuentros del grupo, relevo del guía, votación de desvíos, transferencia e importación de itinerarios, diario exportable con fotos y simulación de separación. |
+| **Garaje** | Pasaporte de mantenimiento exportable, recordatorios por uso, comparación de consumo, lectura de códigos OBD-II, inventario del grupo y filtro por perfil del vehículo. |
+| **Sesión** | Solicitudes de ayuda con ubicación opcional, registro de llegada y control de conexión, permisos e historial. |
+
+Para probar las funciones de grupo, instala esta versión en dos móviles y únelos
+con la misma invitación. Comparte un kilómetro de ruta distinto en cada uno y
+envía una señal al compañero de detrás. Abre una votación desde **Rutas →
+Planificar**, transfiere un itinerario desde **Itinerarios** e interrumpe el
+enlace para probar el envío diferido al reencontraros.
+
+El kilómetro de ruta, los tramos y las restricciones se indican manualmente.
+Las señales dirigidas se muestran al destinatario en esta versión y viajan
+por la malla, donde otros participantes pueden leerlas. Los mensajes pendientes
+caducan en 30 minutos y salir del grupo detiene sus envíos. La entrega nunca
+está garantizada. Las rutas completas usan Nearby entre vecinos directos o un
+archivo JSON de Vaylo. Wi-Fi Direct mantiene el intercambio de rutas breves
+como texto. El ensayo trabaja con distancias ficticias.
+
+El móvil debe ofrecer un sensor de aceleración lineal para observar impactos.
+La medición de servicio móvil se toma al pulsar el botón, con permiso.
+Para OBD-II, empareja en Android un adaptador Bluetooth clásico compatible con
+ELM327 y usa **Garaje → Diagnóstico** con el vehículo estacionado. Se consultan
+códigos almacenados. Las fotos, el logotipo y Manrope proceden de
 `web/assets`. La licencia de la fuente se incluye en el APK.
 
 ## Desarrollo

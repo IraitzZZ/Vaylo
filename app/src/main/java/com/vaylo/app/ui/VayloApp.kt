@@ -3,9 +3,12 @@ package com.vaylo.app.ui
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -16,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +50,8 @@ internal fun VayloApp(connections: Connections) {
     val prefs = remember { context.getSharedPreferences("vaylo", Context.MODE_PRIVATE) }
     var tour by rememberSaveable { mutableStateOf(!prefs.getBoolean("tourSeen", false)) }
     var section by rememberSaveable { mutableStateOf(Section.Group) }
+    var tool by rememberSaveable(section) { mutableStateOf(0) }
+    val log = rememberRideLog()
     val holder = rememberSaveableStateHolder()
     var book by remember {
         mutableStateOf(prefs.getString("book", null)?.let(RideBook::decode) ?: RideBook())
@@ -57,6 +63,7 @@ internal fun VayloApp(connections: Connections) {
     val group = connections.group
     val voice by group.voiceState.collectAsState()
     val mesh by group.meshState.collectAsState()
+    OutboxDispatch(mesh, group, log)
     var mode by rememberSaveable { mutableStateOf(GroupMode.Invite) }
     val nearbyState = connections.nearby
     val session = connections.direct
@@ -74,7 +81,21 @@ internal fun VayloApp(connections: Connections) {
         mesh.status.active || nearbyState.status.active -> "Sin vecinos"
         else -> "Sin grupo"
     }
-    BackHandler(enabled = section != Section.Group) { section = Section.Group }
+    val hadConnection = neighbors > 0 || direct
+    val hasSession = mesh.status.active || nearbyState.status.active
+    LaunchedEffect(hadConnection, hasSession) {
+        val latest = log["link"].firstOrNull()?.substringBefore(" | ")
+        val entry = if (hadConnection) "Enlace disponible" else "Sin enlace"
+        if (entry != latest && (hasSession || latest == "Enlace disponible")) {
+            val position = mesh.messages.lastOrNull { !it.incoming && it.text.startsWith("Km · ") }
+                ?.text?.removePrefix("Km · ")
+            val detail = listOfNotNull(clock(System.currentTimeMillis()), position?.let { "Última posición · $it km" })
+            log.add("link", "$entry | ${detail.joinToString(" · ")}")
+        }
+    }
+    BackHandler(enabled = tool > 0 || section != Section.Group) {
+        if (tool > 0) tool = 0 else section = Section.Group
+    }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -88,34 +109,64 @@ internal fun VayloApp(connections: Connections) {
             Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
                 Brand {
                     TextButton(onClick = { section = Section.Session }) {
-                        Text(if (voice.phase.active && !voice.micMuted) "Micrófono activo" else status)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Box(Modifier.size(7.dp).background(
+                                if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                CircleShape,
+                            ))
+                            Text(if (voice.phase.active && !voice.micMuted) "Micrófono activo" else status)
+                        }
                     }
                 }
-                holder.SaveableStateProvider(section.name) {
+                if (section.tools.size > 1) ToolTabs(section.tools, tool) { tool = it }
+                Spacer(Modifier.height(6.dp))
+                holder.SaveableStateProvider(section.name + "/" + tool) {
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Cover(section)
+                        if (tool == 0) Cover(section)
                         if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
                         if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
                         when (section) {
-                            Section.Group -> {
-                                GroupControls(mode, { mode = it }, mesh.status.active || voice.phase.active,
-                                    nearbyState, session)
-                                Conversation(messages)
-                                Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
+                            Section.Group -> when (tool) {
+                                1 -> GroupPlans(mesh, book, ready, send)
+                                2 -> Outbox(mesh, log)
+                                3 -> LinkHistory(mesh, log)
+                                else -> {
+                                    GroupControls(mode, { mode = it }, mesh.status.active || voice.phase.active,
+                                        nearbyState, session)
+                                    Conversation(messages.filterNot {
+                                        it.incoming && it.text.startsWith("Para Vaylo ") &&
+                                            !it.text.startsWith("Para ${mesh.alias} · ")
+                                    })
+                                    Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
+                                }
                             }
-                            Section.Road -> Road(messages, ready, send)
-                            Section.Routes -> Routes(book, save, messages, ready, send)
-                            Section.Garage -> Garage(book, save)
-                            Section.Session -> Session(status, group, nearbyState.status.active, ready, send,
+                            Section.Road -> when (tool) {
+                                1 -> RoadSensors(ready, send, log)
+                                else -> Road(messages, ready, send)
+                            }
+                            Section.Routes -> when (tool) {
+                                1 -> TripPlanning(book, messages, ready, send, group, log)
+                                2 -> TripJournal(book, log)
+                                else -> Routes(book, save, messages, ready, send, mesh, group)
+                            }
+                            Section.Garage -> when (tool) {
+                                1 -> RunningCosts(book, log)
+                                2 -> GarageEquipment(book, messages, ready, send, log)
+                                3 -> Diagnostics(book, log)
+                                else -> Garage(book, save)
+                            }
+                            Section.Session -> Session(status, group, nearbyState.status.active, ready, send, log,
+                                clear = { group.mesh.clearHistory(); session.clearHistory() },
                                 leave = { session.stop(); group.stopGroup(); mode = GroupMode.Invite; section = Section.Group },
                                 replay = { tour = true })
                         }
                     }
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 windowInsets = WindowInsets(0, 0, 0, 0),

@@ -57,4 +57,13 @@ class RideBookTest {
         assertEquals(50, history.size)
         assertFalse(history.contains(alert))
     }
+
+    @Test fun nearbyRouteTransferKeepsLongItineraryAndGuideProgress() {
+        val trip = Trip("Escapada", List(20) { "Parada número ${it + 1}" }, visited = 8)
+        val data = com.vaylo.app.communication.mesh.RouteTransfer(trip, "Vaylo guía").encode()
+        val decoded = com.vaylo.app.communication.mesh.RouteTransfer.decode(data)!!
+        assertEquals(trip.copy(id = decoded.trip.id), decoded.trip)
+        assertEquals("Vaylo guía", decoded.guide)
+        assertNull(com.vaylo.app.communication.mesh.RouteTransfer.decode(data.copyOf(data.size / 2)))
+    }
 }

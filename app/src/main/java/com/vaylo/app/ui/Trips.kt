@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,7 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.vaylo.app.RideBook
 import com.vaylo.app.Trip
+import com.vaylo.app.communication.mesh.ClusterState
+import com.vaylo.app.communication.mesh.NeighborStatus
+import com.vaylo.app.communication.mesh.RouteTransfer
+import com.vaylo.app.communication.voice.VoiceGroup
 import com.vaylo.app.communication.RideMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun Delete(label: String, remove: () -> Unit) {
@@ -36,7 +45,7 @@ internal fun Field(label: String, value: String, max: Int = 50, update: (String)
 @Composable
 internal fun Routes(
     book: RideBook, save: (RideBook) -> Unit, messages: List<RideMessage>,
-    ready: Boolean, send: (String) -> Unit,
+    ready: Boolean, send: (String) -> Unit, mesh: ClusterState, group: VoiceGroup,
 ) {
     var edit by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -48,11 +57,12 @@ internal fun Routes(
     }
     if (edit == null) {
         Button(onClick = { open(null) }, modifier = Modifier.fillMaxWidth()) { Text("Nueva ruta") }
+        ImportRoute { save(book.save(it)) }
     } else {
         Panel(if (edit == "") "Nueva ruta" else "Editar ruta") {
             Field("Nombre", name) { name = it }
             OutlinedTextField(places, { if (it.length <= 1000) places = it }, Modifier.fillMaxWidth(),
-                minLines = 3, label = { Text("Una parada por línea") },
+                minLines = 3, maxLines = 7, label = { Text("Una parada por línea") },
                 placeholder = { Text("Sotres\nPoncebos\nArenas de Cabrales") })
             val stops = places.lines().map { it.trim() }.filter { it.isNotBlank() }
             val trip = Trip(name.trim(), stops)
@@ -64,6 +74,16 @@ internal fun Routes(
                 }) { Text("Guardar") }
                 TextButton(onClick = { edit = null }) { Text("Cancelar") }
             }
+        }
+    }
+    val linked = mesh.neighbors.any { it.status == NeighborStatus.Connected }
+    mesh.routes.distinctBy { it.trip.message to it.guide }.filter { transfer ->
+        book.trips.none { it.message == transfer.trip.message && it.visited == transfer.trip.visited }
+    }.forEach { transfer ->
+        Panel(if (transfer.guide != null) "Relevo de guía · ${transfer.trip.name}" else "Ruta recibida · ${transfer.trip.name}") {
+            Text(transfer.trip.stops.joinToString(" → "))
+            Hint("${transfer.trip.visited} paradas completadas")
+            Button(onClick = { save(book.save(transfer.trip)) }) { Text("Guardar itinerario") }
         }
     }
     val incoming = messages.filter { it.incoming }.mapNotNull { Trip.parse(it.text) }
@@ -108,9 +128,15 @@ internal fun Routes(
                 if (trip.visited > 0) TextButton(onClick = {
                     save(book.save(trip.copy(visited = if (next == null) 0 else trip.visited - 1)))
                 }) { Text(if (next == null) "Repetir ruta" else "Deshacer llegada") }
-                if (Trip.parse(trip.message)?.message == trip.message) {
+                if (linked) {
+                    OutlinedButton(onClick = { group.mesh.sendRoute(RouteTransfer(trip)) }) {
+                        Text("Transferir itinerario al grupo")
+                    }
+                } else if (Trip.parse(trip.message)?.message == trip.message) {
                     OutlinedButton(enabled = ready, onClick = { send(trip.message) }) { Text("Compartir ruta") }
                 } else Hint("Para compartir, usa hasta 120 caracteres en total y evita los símbolos · y →.")
+                ExportText("Vaylo-ruta.json", RouteTransfer(trip).encode().decodeToString(1),
+                    "Exportar itinerario", "application/json")
                 Row {
                     TextButton(onClick = { open(trip) }, enabled = edit == null) { Text("Editar") }
                     if (edit != trip.id) Delete(trip.name) {
@@ -120,4 +146,29 @@ internal fun Routes(
             }
         }
     }
+}
+
+@Composable
+private fun ImportRoute(save: (Trip) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val transfer = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(RouteTransfer.LIMIT) }
+                        ?: return@runCatching null
+                    RouteTransfer.decode(byteArrayOf(RouteTransfer.MARKER) + bytes)
+                }.getOrNull()
+            }
+            if (transfer == null) result = "El archivo no contiene un itinerario de Vaylo válido."
+            else {
+                save(transfer.trip)
+                result = "Itinerario importado"
+            }
+        }
+    }
+    TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain")) }) { Text("Importar itinerario") }
+    if (result.isNotEmpty()) Hint(result)
 }

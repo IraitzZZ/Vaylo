@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.vaylo.app.communication.RideMessage
+import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.communication.voice.VoiceGroup
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -46,8 +47,19 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
         }
     }
     var hidden by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val alerts = messages.filter { it.isCurrentAlert(now) && it.id.toString() !in hidden }.asReversed()
+    var direction by rememberSaveable { mutableStateOf("") }
+    var segment by rememberSaveable { mutableStateOf("") }
+    val alerts = messages.filter { it.isCurrentAlert(now) && it.id.toString() !in hidden }
+        .filter { alert ->
+            val fields = alert.text.split(" · ", limit = 4)
+            (direction.isBlank() || fields.size < 4 || (fields[3] == "Ambos sentidos" || fields[3].contains(direction.trim(), true))) &&
+                (segment.isBlank() || fields.getOrNull(2)?.contains(segment.trim(), true) == true)
+        }.asReversed()
     if (!ready) Hint("Conecta un grupo desde Grupo para enviar señales y avisos.")
+    Panel("Filtrar avisos") {
+        Field("Tramo aproximado", segment) { segment = it }
+        Field("Hacia", direction) { direction = it }
+    }
     Panel("Avisos recientes · ${alerts.size}") {
         if (alerts.isEmpty()) Hint("Sin avisos activos. Los avisos duran 30 minutos en esta sesión.")
         alerts.forEach { alert ->
@@ -66,14 +78,16 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
     Panel("Informar al grupo") {
         var type by rememberSaveable { mutableStateOf("Gravilla") }
         var place by rememberSaveable { mutableStateOf("") }
+        var toward by rememberSaveable { mutableStateOf("") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Gravilla", "Obstáculo", "Obras", "Bache", "Niebla", "Lluvia", "Corte").forEach {
+            listOf("Gravilla", "Obstáculo", "Obras", "Bache", "Niebla", "Lluvia", "Viento", "Corte").forEach {
                 FilterChip(selected = type == it, onClick = { type = it }, label = { Text(it) })
             }
         }
-        Field("Tramo y sentido", place, 85) { place = it }
+        Field("Tramo o lugar aproximado", place, 55) { place = it }
+        Field("Sentido (opcional)", toward, 35) { toward = it }
         Button(enabled = ready && place.isNotBlank(), onClick = {
-            send("Aviso · $type · ${place.trim()}")
+            send("Aviso · $type · ${place.trim()} · ${toward.trim().ifBlank { "Ambos sentidos" }}")
             place = ""
         }) { Text("Compartir aviso") }
     }
@@ -88,11 +102,21 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
 @Composable
 internal fun Session(
     status: String, group: VoiceGroup, directActive: Boolean, ready: Boolean,
-    send: (String) -> Unit, leave: () -> Unit, replay: () -> Unit,
+    send: (String) -> Unit, log: RideLog, clear: () -> Unit, leave: () -> Unit, replay: () -> Unit,
 ) {
     val voice by group.voiceState.collectAsState()
     val mesh by group.meshState.collectAsState()
+    val context = LocalContext.current
     Panel(status) {
+        mesh.neighbors.filter { it.status == NeighborStatus.Connected }.forEach { Text(it.name) }
+        listOf("Micrófono" to Manifest.permission.RECORD_AUDIO, "Bluetooth" to Manifest.permission.BLUETOOTH_CONNECT,
+            "Ubicación aproximada" to Manifest.permission.ACCESS_COARSE_LOCATION).forEach { (label, permission) ->
+            Hint("$label · " + if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
+                "permitido" else "sin permiso")
+        }
+        Hint("La posición de ruta y las coordenadas se comparten solo al pulsar enviar.")
+        Delete("historial de mensajes") { clear() }
+
         if (voice.phase.active) {
             Text(if (voice.micMuted) "Micrófono silenciado" else "Voz activa")
             OutlinedButton(onClick = { group.service?.mute(!voice.micMuted) }) {
@@ -106,10 +130,22 @@ internal fun Session(
     }
     Panel("Ayuda y llegada") {
         Hint("Solo para compañeros conectados. No garantiza recepción ni avisa a emergencias. En caso de peligro, llama a emergencias.")
-        if (ready) {
-            Help(send)
-            OutlinedButton(onClick = { send("He llegado bien") }) { Text("Confirmar llegada al grupo") }
-        } else Hint("Conéctate desde Grupo para enviar estos mensajes.")
+        if (ready) Help(send) else Hint("Conéctate desde Grupo para pedir ayuda.")
+        val lastArrival = log["arrival"].firstOrNull()
+        if (lastArrival != null) Hint("Última llegada · $lastArrival")
+        OutlinedButton(onClick = {
+            val arrival = clock(System.currentTimeMillis())
+            log.add("arrival", arrival)
+            val room = mesh.invitation?.serviceSuffix()
+            if (ready) send("He llegado bien · $arrival")
+            else if (room != null) enqueue(log, room, "He llegado bien · $arrival")
+            else log.set("arrivalPending", listOf(arrival))
+        }) { Text("Registrar llegada") }
+        val pending = log["arrivalPending"].firstOrNull()
+        if (pending != null) OutlinedButton(enabled = ready, onClick = {
+            send("He llegado bien · $pending")
+            log.set("arrivalPending", emptyList())
+        }) { Text("Enviar llegada guardada al grupo actual") }
     }
     TextButton(onClick = replay) { Text("Repetir recorrido guiado") }
 }

@@ -43,13 +43,14 @@ internal data class MeshNeighbor(
     val canConnect get() = discovered && (status == NeighborStatus.Found || status == NeighborStatus.Disconnected)
 }
 
-internal data class ObservedRoute(val origin: String, val via: MeshNeighbor, val hops: Int)
+internal data class ObservedRoute(val origin: String, val via: MeshNeighbor, val hops: Int, val observedAt: Long = System.currentTimeMillis())
 
 internal data class ClusterState(
     val status: ClusterStatus = ClusterStatus.Idle,
     val alias: String = "",
     val neighbors: List<MeshNeighbor> = emptyList(),
     val messages: List<RideMessage> = emptyList(),
+    val routes: List<RouteTransfer> = emptyList(),
     val lastMessage: MeshMessage? = null,
     val route: ObservedRoute? = null,
     val transferFailed: Boolean = false,
@@ -170,16 +171,34 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
     }
 
     fun send(text: String) {
-        val activeRelay = relay ?: return
+        trySend(text)
+    }
+
+    fun trySend(text: String): Boolean {
+        val activeRelay = relay ?: return false
         if (activeRelay.atCapacity || connectedEndpoints().isEmpty() ||
             text.isBlank() || text.length > MeshMessage.MAX_TEXT_LENGTH
-        ) return
+        ) return false
         state = state.copy(
             transferFailed = false,
             messages = state.messages.appendMessage(RideMessage(text, "Tú", false)),
         )
         activeRelay.send(text, connectedEndpoints())
         state = state.copy(atCapacity = activeRelay.atCapacity)
+        return true
+    }
+
+    fun clearHistory() {
+        state = state.copy(messages = emptyList(), lastMessage = null, route = null, routes = emptyList())
+    }
+
+    fun sendRoute(transfer: RouteTransfer, endpoint: String? = null) {
+        val targets = connectedEndpoints().filter { endpoint == null || it == endpoint }
+        val payload = transfer.encode()
+        if (targets.isEmpty() || payload.size > RouteTransfer.LIMIT) return
+        val run = epoch
+        client?.sendPayload(targets, Payload.fromBytes(payload))
+            ?.addOnFailureListener { inSession(run) { state = state.copy(transferFailed = true) } }
     }
 
     fun disconnect(endpoint: String) {
@@ -239,6 +258,7 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                     update(MeshNeighbor(endpointId, info.endpointName.take(40), NeighborStatus.Found, discovered = true))
                 }
                 if (state.invitation != null && neighbor(endpointId)?.canConnect == true) {
+                    if (old?.discovered != true) inviteRequests.remove(endpointId)
                     // Offset simultaneous requests without assigning a permanent initiator.
                     val delay = if (state.alias < info.endpointName) 0L else 1_200L
                     scheduleInviteConnection(run, endpointId, delay)
@@ -318,7 +338,14 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
             }
         }
 
-        override fun onDisconnected(endpointId: String) = inSession(run) { disconnected(endpointId) }
+        override fun onDisconnected(endpointId: String) = inSession(run) {
+            val wasConnected = neighbor(endpointId)?.status == NeighborStatus.Connected
+            disconnected(endpointId)
+            if (wasConnected && state.invitation != null && neighbor(endpointId)?.canConnect == true) {
+                inviteRequests.remove(endpointId)
+                scheduleInviteConnection(run, endpointId, 1_800)
+            }
+        }
     }
 
     private fun receiver(run: Int) = object : PayloadCallback() {
@@ -333,6 +360,15 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                         completeInvite(endpointId, proof)
                     } else {
                         rejectInvite(endpointId)
+                    }
+                }
+                return
+            }
+            if (bytes.firstOrNull() == RouteTransfer.MARKER) {
+                val route = RouteTransfer.decode(bytes) ?: return
+                inSession(run) {
+                    if (neighbor(endpointId)?.status == NeighborStatus.Connected) {
+                        state = state.copy(routes = (listOf(route) + state.routes).take(16))
                     }
                 }
                 return
