@@ -10,6 +10,7 @@ const main = $('app-main');
 const nav = $('app-nav');
 const camera = $('camera');
 const device = $('device');
+const deviceShadow = $('device-shadow');
 const viewport = $('viewport');
 const cursor = $('pointer');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -247,6 +248,10 @@ function draw() {
   const motion = !reducedMotion.matches;
   device.style.setProperty('--phone-y', (motion ? -13 + 3.5 * Math.sin((index + phase) * .55) : -13) + 'deg');
   device.style.setProperty('--phone-x', (motion ? 5 + Math.sin((index + phase) * .4) : 5) + 'deg');
+  const lean = (stage.dataset.copyPlacement === 'alternate' ? 1 : -1) * (4 + 2 * focus);
+  device.style.setProperty('--phone-z', (motion ? lean : -2) + 'deg');
+  deviceShadow.style.setProperty('--shadow-z', (motion ? lean * .55 : -1) + 'deg');
+  deviceShadow.style.setProperty('--shadow-scale', motion ? String(1 + .12 * focus) : '1');
   drawChapterTransition(step, motion);
   const enter = smooth(phase / .22);
   const focus = smooth((phase - .23) / .31) * (1 - smooth((phase - .78) / .22));
