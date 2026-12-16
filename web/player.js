@@ -289,6 +289,11 @@ $('chapter-nav').addEventListener('click', (event) => {
 });
 previous.addEventListener('click', () => goToScene(Math.max(0, lastIndex - 1)));
 next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, lastIndex + 1)));
+theater.addEventListener('wheel', (event) => {
+  if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  event.preventDefault();
+  window.scrollBy({ top: event.deltaY * .25, behavior: 'instant' });
+}, { passive: false });
 window.addEventListener('scroll', requestDraw, { passive: true });
 reducedMotion.addEventListener('change', requestDraw);
 
