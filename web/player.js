@@ -9,6 +9,7 @@ const stage = pin.querySelector('.tour-stage');
 const main = $('app-main');
 const nav = $('app-nav');
 const camera = $('camera');
+const device = $('device');
 const viewport = $('viewport');
 const cursor = $('pointer');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -244,6 +245,8 @@ function draw() {
     lastAction = tapped;
   }
   const motion = !reducedMotion.matches;
+  device.style.setProperty('--phone-y', (motion ? -13 + 3.5 * Math.sin((index + phase) * .55) : -13) + 'deg');
+  device.style.setProperty('--phone-x', (motion ? 5 + Math.sin((index + phase) * .4) : 5) + 'deg');
   drawChapterTransition(step, motion);
   const enter = smooth(phase / .22);
   const focus = smooth((phase - .23) / .31) * (1 - smooth((phase - .78) / .22));
