@@ -299,8 +299,10 @@ function advanceOneScene(direction) {
 }
 theater.addEventListener('wheel', (event) => {
   if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  const direction = Math.sign(event.deltaY);
+  if ((direction > 0 && lastIndex >= stageLength - 1) || (direction < 0 && lastIndex <= 0)) return;
   event.preventDefault();
-  advanceOneScene(Math.sign(event.deltaY));
+  advanceOneScene(direction);
 }, { passive: false });
 pin.addEventListener('touchstart', (event) => {
   if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
