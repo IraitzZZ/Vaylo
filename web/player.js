@@ -279,7 +279,7 @@ function goToScene(index) {
   const start = window.scrollY + theater.getBoundingClientRect().top;
   window.scrollTo({
     top: start + travel * (index + .64) / stageLength,
-    behavior: reducedMotion.matches ? 'instant' : 'smooth',
+    behavior: reducedMotion.matches || index === stageLength - 1 ? 'instant' : 'smooth',
   });
 }
 
@@ -299,8 +299,9 @@ function advanceOneScene(direction) {
 }
 theater.addEventListener('wheel', (event) => {
   if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  if (lastIndex >= stageLength - 1) return;
   const direction = Math.sign(event.deltaY);
-  if ((direction > 0 && lastIndex >= stageLength - 1) || (direction < 0 && lastIndex <= 0)) return;
+  if (direction < 0 && lastIndex <= 0) return;
   event.preventDefault();
   advanceOneScene(direction);
 }, { passive: false });
@@ -319,9 +320,9 @@ pin.addEventListener('touchend', (event) => {
   const endY = event.changedTouches[0]?.clientY ?? touchStartY;
   const delta = touchStartY - endY;
   touchStartY = null;
-  if (Math.abs(delta) <= 24) return;
+  if (Math.abs(delta) <= 24 || lastIndex >= stageLength - 1) return;
   const direction = Math.sign(delta);
-  if ((direction > 0 && lastIndex >= stageLength - 1) || (direction < 0 && lastIndex <= 0)) return;
+  if (direction < 0 && lastIndex <= 0) return;
   advanceOneScene(direction);
 }, { passive: true });
 previous.addEventListener('click', () => goToScene(Math.max(0, lastIndex - 1)));
