@@ -59,16 +59,18 @@ $('chapter-nav').innerHTML = chapters.map(([name, index]) =>
 const chapterButtons = [...$('chapter-nav').children];
 
 const roadmapNav = $('roadmap-nav');
+const categoryIconNames = ['users', 'alert', 'route', 'garage', 'shield'];
 for (const [index, category] of categories.entries()) {
   const items = features.filter((feature) => feature.category === index);
   const { id, label, intro, alt } = roadmapSections[index];
   const section = document.createElement('section');
-  section.className = 'roadmap-category';
+  section.className = 'roadmap-category reveal';
+  section.style.setProperty('--reveal-delay', (index % 3) * 70 + 'ms');
   section.id = 'ruta-' + id;
   section.setAttribute('aria-labelledby', 'ruta-titulo-' + id);
   const shortcut = document.createElement('a');
   shortcut.href = '#' + section.id;
-  shortcut.textContent = label;
+  shortcut.innerHTML = icon(categoryIconNames[index]) + '<span>' + label + '</span>';
   roadmapNav.append(shortcut);
   const header = document.createElement('header');
   header.className = 'roadmap-category-header';
@@ -81,6 +83,9 @@ for (const [index, category] of categories.entries()) {
   image.decoding = 'async';
   const copy = document.createElement('div');
   copy.className = 'roadmap-category-copy';
+  const mark = document.createElement('span');
+  mark.className = 'category-mark';
+  mark.innerHTML = icon(categoryIconNames[index]);
   const heading = document.createElement('h3');
   heading.id = 'ruta-titulo-' + id;
   heading.textContent = category;
@@ -91,12 +96,14 @@ for (const [index, category] of categories.entries()) {
   jump.className = 'watch-feature';
   jump.textContent = 'Ver capítulo en la demo ↗';
   jump.addEventListener('click', () => goToScene(items[0].id + 1));
-  copy.append(heading, introduction, jump);
+  copy.append(mark, heading, introduction, jump);
   header.append(image, copy);
   const list = document.createElement('ul');
   list.className = 'roadmap-feature-list';
-  for (const feature of items) {
+  for (const [featureIndex, feature] of items.entries()) {
     const row = document.createElement('li');
+    row.className = 'reveal';
+    row.style.setProperty('--reveal-delay', (featureIndex % 4) * 55 + 'ms');
     const title = document.createElement('h4');
     title.textContent = feature.name;
     const description = document.createElement('p');
@@ -109,10 +116,33 @@ for (const [index, category] of categories.entries()) {
     row.append(title, description, example);
     list.append(row);
   }
-  section.append(header, list);
+  const details = document.createElement('details');
+  details.className = 'roadmap-details';
+  const summary = document.createElement('summary');
+  summary.className = 'roadmap-summary';
+  summary.textContent = 'Ver ' + items.length + ' ideas de ' + label.toLowerCase();
+  details.append(summary, list);
+  section.append(header, details);
   $('catalog').append(section);
 }
 roadmapNav.hidden = false;
+
+if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('js-motion');
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    }
+  }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+  document.querySelectorAll('.overview-intro,.network-card,.project-highlights,.journey-step,.faq-item,.roadmap-category,.roadmap-feature-list li,.footer-main')
+    .forEach((element, index) => {
+      element.classList.add('reveal');
+      element.style.setProperty('--reveal-delay', (index % 3) * 70 + 'ms');
+      revealObserver.observe(element);
+    });
+}
 
 function renderVisual(type) {
   switch (type) {

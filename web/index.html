@@ -21,7 +21,7 @@
   <title>Vaylo | App de comunicación para motoristas sin cobertura</title>
   <link rel="icon" href="./assets/vaylo.png">
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./player.js"></script>
+  <script type="module" src="./player.js?v=2"></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -50,9 +50,9 @@
     <div class="wrap site-nav">
       <a class="brand site-brand" href="#inicio"><img src="./assets/vaylo.png" alt="">vaylo<span>.</span></a>
       <nav aria-label="Navegación principal">
-        <a href="#demo">Demo</a>
-        <a href="#funciones">Funciones</a>
-        <a href="https://www.instagram.com/vaylo.riders/" target="_blank" rel="noopener noreferrer">Novedades ↗</a>
+        <a href="#demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>Demo</a>
+        <a href="#proyecto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>Proyecto</a>
+        <a href="#funciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-4 3 2 5-7"/></svg>Funciones</a>
       </nav>
     </div>
   </header>
@@ -60,7 +60,7 @@
     <section class="landing" aria-labelledby="landing-title">
       <div class="wrap landing-grid">
         <div class="landing-copy">
-          <p class="eyebrow"><span></span> ANDROID · CÓDIGO ABIERTO</p>
+          <p class="eyebrow"><span></span> ANDROID · EN DESARROLLO</p>
           <h1 id="landing-title">En contacto,<br> <em>sin cobertura.</em></h1>
           <p class="landing-description">Vaylo es una app para grupos de coches y motos. Los móviles cercanos pueden intercambiar mensajes por conexión directa cuando se pierde la señal móvil.</p>
           <div class="landing-actions">
@@ -116,30 +116,73 @@
       </div>
       <noscript><p class="wrap">Activa JavaScript para ver la simulación. <a href="#proyecto">Ir al proyecto ↓</a></p></noscript>
     </section>
-    <section class="overview" id="proyecto">
+    <section class="overview" id="proyecto" aria-labelledby="project-title">
       <div class="wrap overview-grid">
-        <header><p class="eyebrow"><span></span> EL PROYECTO</p><h2>En carretera.<br>En contacto.</h2></header>
-        <div class="overview-copy"><p>Vaylo nace para ayudar a grupos de coches y motos a coordinarse cuando la cobertura móvil desaparece. Los móviles cercanos se comunican entre sí, sin un servidor central propio.</p><p>El prototipo intercambia texto por Wi-Fi Direct y Nearby Connections y permite crear grupos por QR o código. La retransmisión entre móviles y la voz continua siguen en fase experimental.</p></div>
+        <div class="overview-intro">
+          <p class="eyebrow"><span></span> HECHA PARA SALIR EN GRUPO</p>
+          <h2 id="project-title">En carretera.<br><em>En contacto.</em></h2>
+          <p>Vaylo ayuda a grupos de motos y coches a seguir en contacto cuando la cobertura móvil desaparece. Los móviles cercanos se comunican directamente, sin un servidor central propio.</p>
+          <div class="overview-actions">
+            <a class="landing-cta" href="#demo"><span aria-hidden="true">↓</span> Explorar la demo</a>
+            <a class="text-link" href="https://github.com/IraitzZZ/Vaylo" target="_blank" rel="noopener noreferrer">Ver el proyecto en GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="network-card" aria-label="Ilustración de una red local entre motoristas">
+          <div class="network-card-top"><span class="live-dot"></span><span>GRUPO · ENLACE LOCAL</span><span class="network-count">03 cerca</span></div>
+          <svg class="network-illustration" viewBox="0 0 440 300" fill="none" role="img" aria-label="Tres móviles conectados en una red local">
+            <path class="network-line network-line-one" d="M94 181 218 91 339 184" />
+            <path class="network-line network-line-two" d="m94 181 245 3" />
+            <circle class="network-pulse" cx="218" cy="91" r="39" />
+            <g class="network-node network-node-center" transform="translate(218 91)"><circle r="31"/><path d="M-9-11h18v27h-18zM-5-7h10M-2 12h4"/><circle class="node-signal" r="47"/></g>
+            <g class="network-node network-node-left" transform="translate(94 181)"><circle r="26"/><path d="M-7-9h14v22H-7zM-3-6h6M-1 10h2"/></g>
+            <g class="network-node network-node-right" transform="translate(339 184)"><circle r="26"/><path d="M-7-9h14v22H-7zM-3-6h6M-1 10h2"/></g>
+            <circle class="network-packet" r="5"><animateMotion dur="3.4s" repeatCount="indefinite" path="M94 181 218 91 339 184"/></circle>
+          </svg>
+          <div class="network-caption"><span class="network-avatar">T</span><span><strong>Tu grupo, cerca</strong><small>Mensajes entre móviles</small></span><span class="network-arrow" aria-hidden="true">↗</span></div>
+          <p class="network-footnote">La conexión depende de que haya móviles compatibles cerca.</p>
+        </div>
       </div>
-      <div class="wrap product-cards">
-        <article><span aria-hidden="true">↔</span><h3>Mensajes entre móviles</h3><p>El prototipo intercambia texto con dispositivos cercanos mediante Wi-Fi Direct y Nearby Connections.</p></article>
-        <article><span aria-hidden="true">⊞</span><h3>Grupos por QR o código</h3><p>Crea una salida y comparte la invitación con tus compañeros antes de poneros en marcha.</p></article>
-        <article><span aria-hidden="true">⌁</span><h3>Rutas, avisos y garaje</h3><p>La hoja de ruta incluye recorridos sin conexión, avisos de carretera y mantenimiento del vehículo.</p></article>
+      <div class="wrap project-highlights" aria-label="Estado del proyecto">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg> App Android</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 11 10-5M7 13l10 5"/></svg> Conexión entre móviles</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg> Prototipo en desarrollo</span>
       </div>
     </section>
-    <section class="search-content" aria-labelledby="search-content-title">
-      <div class="wrap search-content-grid">
-        <div>
-          <p class="eyebrow"><span></span> COMUNICACIÓN LOCAL</p>
-          <h2 id="search-content-title">Comunicación entre motoristas cuando falla la cobertura</h2>
+    <section class="how-it-works" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-heading">
+          <div><p class="eyebrow"><span></span> UNA SALIDA CON VAYLO</p><h2 id="how-title">Del QR al<br>primer mensaje.</h2></div>
+          <p>Una idea sencilla: crear un grupo, conectar los móviles cercanos y coordinar la salida. Esto es lo que ya puedes probar y lo que sigue en camino.</p>
+        </header>
+        <div class="journey-steps">
+          <article class="journey-step">
+            <span class="step-number">01</span>
+            <span class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2m-3 5h4v-3m-7 0v3"/></svg></span>
+            <span class="step-state is-ready"><i></i> Ya funciona</span>
+            <h3>Cread el grupo</h3><p>Una persona muestra un QR o comparte el código. Los demás se unen desde sus móviles.</p>
+          </article>
+          <article class="journey-step">
+            <span class="step-number">02</span>
+            <span class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span>
+            <span class="step-state is-ready"><i></i> Texto probado</span>
+            <h3>Seguid cerca</h3><p>El prototipo intercambia mensajes por Wi-Fi Direct y Nearby Connections entre móviles próximos.</p>
+          </article>
+          <article class="journey-step journey-step-future">
+            <span class="step-number">03</span>
+            <span class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></span>
+            <span class="step-state is-later"><i></i> Experimental</span>
+            <h3>La voz, en camino</h3><p>La voz continua está en desarrollo y todavía necesita pruebas físicas entre móviles.</p>
+          </article>
         </div>
-        <div class="search-content-copy">
-          <p>Vaylo es un proyecto de app Android para grupos que salen en moto o coche. Su objetivo es ayudar a mantener el contacto entre móviles cercanos cuando no hay señal móvil, mediante conexiones locales y sin depender de un servidor central propio.</p>
-          <p>El prototipo permite intercambiar mensajes de texto por Wi-Fi Direct y Nearby Connections, y crear un grupo con un QR o un código. La voz continua y otras funciones de carretera están en desarrollo; consulta el estado y el código fuente en <a href="https://github.com/IraitzZZ/Vaylo">GitHub</a>.</p>
-          <h3>¿Vaylo ya está disponible para descargar?</h3>
-          <p>No. Vaylo sigue en fase de prototipo y todavía no hay una versión publicada para descargar.</p>
-          <h3>¿Se puede hablar con el grupo sin cobertura?</h3>
-          <p>La comunicación local entre móviles es el objetivo del proyecto. El intercambio de texto está probado en el prototipo; la voz continua sigue siendo experimental y pendiente de pruebas físicas.</p>
+      </div>
+    </section>
+    <section class="project-faq" aria-labelledby="faq-title">
+      <div class="wrap faq-layout">
+        <header><p class="eyebrow"><span></span> EL ESTADO, SIN RODEOS</p><h2 id="faq-title">Lo que ya sabemos.</h2><p>Vaylo continúa en fase de prototipo. Aquí tienes las respuestas rápidas.</p></header>
+        <div class="faq-list">
+          <details class="faq-item"><summary>¿Funciona cuando no hay cobertura móvil?<span aria-hidden="true">+</span></summary><p>El prototipo está pensado para conectar móviles cercanos mediante Wi-Fi Direct y Nearby Connections. El intercambio de texto está probado; se necesita que haya dispositivos compatibles cerca.</p></details>
+          <details class="faq-item"><summary>¿Puedo descargar Vaylo?<span aria-hidden="true">+</span></summary><p>Aún no hay una versión publicada para descargar. Puedes seguir el desarrollo y consultar el código en <a href="https://github.com/IraitzZZ/Vaylo" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+          <details class="faq-item"><summary>¿La voz de grupo ya está lista?<span aria-hidden="true">+</span></summary><p>La voz continua es experimental y está pendiente de pruebas físicas. La web muestra una simulación de la app, no una conexión real.</p></details>
         </div>
       </div>
     </section>
