@@ -95,8 +95,9 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
         participant = sender
         val alias = meshAlias(sender)
         val nearby = Nearby.getConnectionsClient(app)
-        val service = if (invitation == null) "${app.packageName}.mesh.v1"
-            else "${app.packageName}.invite.v1.${invitation.serviceSuffix()}"
+        // Keep discovery compatible across builds with different application IDs.
+        val service = if (invitation == null) "com.vaylo.app.mesh.v1"
+            else "com.vaylo.app.invite.v1.${invitation.serviceSuffix()}"
         client = nearby
         relay = MeshRelay(sender) { neighbors, message ->
             nearby.sendPayload(neighbors, Payload.fromBytes(message.encode()))

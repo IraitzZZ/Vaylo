@@ -10,14 +10,11 @@ puedan comunicarse por voz sin depender de un servidor central propio.
 
 ## Descarga
 
-**La descarga aún no está disponible.** El proyecto todavía no tiene un APK
-publicado en GitHub Releases.
+[Descargar Vaylo Pruebas para Android 13 o posterior](https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-debug.apk).
 
-Cuando haya una versión instalable verificada, el APK se publicará en
-[GitHub Releases](https://github.com/IraitzZZ/Vaylo/releases), junto con los
-requisitos y las notas de la versión. Podrás descargarlo desde los archivos
-adjuntos de la publicación, abrirlo en el móvil y seguir las indicaciones
-de Android. El prototipo está pensado para Android 13 o posterior.
+Android instala **Vaylo Pruebas** como una app independiente
+(`com.vaylo.app.debug`). Puede convivir con una instalación anterior de Vaylo
+y guarda sus rutas y los datos del garaje por separado.
 
 ## Estado del proyecto
 
