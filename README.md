@@ -13,27 +13,79 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
-  <a href="https://iraitzzz.github.io/Vaylo/">Visitar la web</a>
+  <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
   <em>Versión de prueba 0.2.0 · Android 13 o posterior</em>
 </p>
 
-## Una salida con Vaylo
+Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
 
-Quedáis para salir, guardáis las paradas y, al llegar al puerto, desaparecen los datos móviles. **Si vuestros móviles siguen conectados entre sí**, podéis seguir enviándoos mensajes con Vaylo.
+[Ver la app](#así-se-ve-vaylo) · [Comparar apps](#comparativa-de-apps) · [Entender el chat sin datos](#cómo-viaja-un-mensaje-sin-datos) · [Probar Vaylo](#pruébala-con-alguien) · [Preguntas frecuentes](#preguntas-frecuentes)
 
-- **Antes de salir**, guarda la ruta y sus paradas. Podrás volver a consultarlas aunque pierdas internet.
-- **En una parada**, avisa de gravilla o niebla, pide al grupo que espere o acordad dónde volver a encontraros.
-- **Al volver**, confirma que has llegado y anota el kilometraje o la próxima revisión de tu moto en el garaje.
+## Así se ve Vaylo
 
 <p align="center">
-  <img src="web/assets/roadmap-rutas.webp" alt="Una carretera entre montañas para salir en moto" width="390">
-  <img src="web/assets/roadmap-garaje.webp" alt="Una persona revisa una moto en el garaje" width="390">
+  <a href="docs/media/app-grupo.webp"><img src="docs/media/app-grupo.webp" width="220" alt="Grupo con botones para crear un grupo, escanear un QR o introducir un código"></a>
+  <a href="docs/media/app-rutas.webp"><img src="docs/media/app-rutas.webp" width="220" alt="Itinerario de ejemplo con Cangas de Onís, Potes y el Mirador del Cable"></a>
+  <a href="docs/media/app-garaje.webp"><img src="docs/media/app-garaje.webp" width="220" alt="Garaje con el kilometraje, el historial y un recordatorio de cambio de aceite"></a>
 </p>
 
-## Cómo llega un mensaje sin datos móviles
+<p align="center"><em>Capturas de Vaylo Pruebas 0.2.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em></p>
 
-*Imagina que Ana y Cris no consiguen conectar sus móviles directamente. Si el de Bruno está conectado a ambos, puede pasar el mensaje de una a otra.*
+La barra inferior reúne **Grupo, Carretera, Rutas, Garaje y Sesión**. En pantallas anchas pasa al lateral. La app sigue el modo claro u oscuro de Android.
+
+## Una salida con Vaylo
+
+### Antes de salir
+
+En **Rutas → Nueva ruta**, escribe el nombre del itinerario y una parada por línea. Por ejemplo, guarda una vuelta por los Picos con paradas en Cangas de Onís, Potes y el Mirador del Cable. Puedes consultar la lista cuando pierdas internet. Abrir una parada en una app de mapas puede requerir conexión.
+
+En **Grupo**, crea la invitación y enseña el QR. Si alguien tiene problemas con la cámara, puede usar el código de ocho caracteres.
+
+### En una parada
+
+Habéis visto gravilla antes del mirador. En **Carretera**, elige *Gravilla*, indica el tramo y el sentido, y pulsa **Compartir aviso** para informar al grupo. También podéis enviar una señal de parada, repostaje o separación.
+
+Si os habéis separado y ya tenéis un itinerario guardado, abre **Grupo → Compañeros** para proponer la próxima parada como punto de encuentro.
+
+### Al volver
+
+En **Sesión**, pulsa **Registrar llegada**. En **Garaje**, apunta el kilometraje y la última revisión. Puedes programar el próximo cambio de aceite por fecha o kilómetros y exportar el historial cuando lo necesites.
+
+> **Puedes usar Vaylo con un solo móvil** para guardar rutas y llevar el garaje. El chat y los avisos compartidos requieren que haya compañeros conectados.
+
+## Comparativa de apps
+
+Elige según lo que necesites ese día. Puedes preparar una ruta con **REVER**, consultar el tráfico público en **Waze** y usar **Vaylo** para coordinar a quienes tenéis cerca durante una parada.
+
+![Comparativa gráfica de seis funciones de Vaylo, REVER, Waze y Detecht. La tabla de texto de abajo detalla las funciones verificadas.](docs/media/comparativa-apps.webp)
+
+<details>
+<summary><strong>Ver comparativa en texto y consultar las fuentes</strong></summary>
+
+| Qué necesitas | Vaylo | REVER | Waze | Detecht |
+| --- | :---: | :---: | :---: | :---: |
+| Enviar mensajes entre móviles cercanos sin datos | ✓ | — | — | — |
+| Guardar itinerarios de moto con paradas | ✓ | ✓ | — | ✓ |
+| Seguir indicaciones giro a giro | — | ✓ | ✓ | ✓ |
+| Consultar tráfico público en directo | — | — | ✓ | — |
+| Detectar accidentes automáticamente | — | — | — | ✓ |
+| Llevar el historial de mantenimiento | ✓ | — | — | — |
+
+**✓** Función documentada en las fuentes. **—** Función sin comprobar en esta comparación.
+
+- **Vaylo** guarda itinerarios y revisiones en el móvil y usa enlaces locales para compartir mensajes. [Guía de Vaylo](docs/pruebas.md) · [Conexión local](docs/conectividad.md)
+- **REVER** documenta la planificación de rutas en moto, los mapas sin conexión y la navegación giro a giro. [Web oficial de REVER](https://www.rever.co/)
+- **Waze** publica indicaciones y condiciones del tráfico en tiempo real. [Mapa oficial de Waze](https://www.waze.com/live-map/)
+- **Detecht** ofrece un planificador de rutas, navegación y detección automática de accidentes. [Web oficial de Detecht](https://www.detechtapp.com/) · [Planificador de Detecht](https://www.detechtapp.com/tripplanner)
+
+*La tabla recoge funciones documentadas. La disponibilidad puede variar según la versión, el plan o la región. Esta comparación no mide rendimiento, alcance ni fiabilidad.*
+
+</details>
+
+## Cómo viaja un mensaje sin datos
+
+*Ana y Cris han perdido la conexión directa. El móvil de Bruno sigue conectado a los dos y puede hacer llegar el mensaje.*
 
 ```mermaid
 flowchart LR
@@ -45,35 +97,56 @@ flowchart LR
 
 | **2 móviles** | **Hasta 4 saltos** | **30 minutos** |
 | :---: | :---: | :---: |
-| Mínimo para probar el chat | Límite del recorrido de un mensaje por la malla | Tiempo máximo que Vaylo conserva un mensaje pendiente |
+| Mínimo para probar el chat | Límite del recorrido de un mensaje por la malla | Caducidad de un mensaje pendiente |
 
-*Un salto es el paso de un móvil a otro. El alcance en carretera aún no se ha medido.* [Cómo funciona la conexión](docs/conectividad.md)
+Cada salto es el paso de un móvil a otro. El límite describe cuántas veces puede pasar el mensaje. La distancia real depende del terreno, de los dispositivos y de cómo se reparta el grupo. El alcance en carretera sigue pendiente de medición. [Detalles de conectividad](docs/conectividad.md)
 
-## Para cada parte de la salida
+### Si ya no queda conexión entre los móviles
 
-| App | Para qué te puede servir |
-| --- | --- |
-| **Vaylo** | Enviar mensajes y avisos al grupo entre móviles cercanos, incluso sin datos, y consultar las paradas que ya guardaste. |
-| **REVER** | Dibujar una ruta en moto, descubrir recorridos y seguir la navegación. [Web oficial de REVER](https://www.rever.co/) |
-| **Waze** | Buscar indicaciones y consultar tráfico e incidencias en tiempo real. [Mapa oficial de Waze](https://www.waze.com/live-map/) |
-| **Detecht** | Planificar salidas en moto y usar funciones como la detección de accidentes. [Web oficial de Detecht](https://www.detechtapp.com/) |
+En **Grupo → Bandeja de salida**, escribe el mensaje y pulsa **Dejar pendiente**. Vaylo intenta enviarlo si recuperáis el enlace del mismo grupo antes de que caduque.
 
-*Las funciones descritas proceden de cada proyecto. La tabla compara usos. El alcance y la calidad de conexión requieren pruebas en carretera.*
+![Línea de tiempo del mensaje pendiente. Se guarda en la bandeja, se intenta enviar si vuelve el enlace y caduca a los 30 minutos si sigue pendiente.](docs/media/mensajes-pendientes.webp)
 
 ## Pruébala con alguien
 
-1. **Descarga el archivo en tu móvil y ábrelo** para instalarlo. Android mostrará la app como **Vaylo Pruebas**.
-2. **Cread el grupo en una parada.** En un móvil, abre **Grupo → Crear grupo**. En el otro, elige **Unirse a un grupo** y escanea el código QR que aparece en pantalla. También puedes escribir el código de ocho caracteres.
-3. **Enviad el primer mensaje.** Encended el Wi-Fi y el Bluetooth, permitid a Vaylo buscar dispositivos cercanos y esperad a que el otro móvil aparezca conectado.
+1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-debug.apk)
+2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Unirse a un grupo** y escanea el QR. Conceded los permisos de dispositivos cercanos cuando Android los pida.
+3. **Enviad el primer mensaje.** Esperad a que aparezca el compañero conectado. Probad con algo sencillo como *«Nos vemos en el mirador»*.
 
-Con un solo móvil puedes guardar rutas y usar el garaje. Para intercambiar mensajes o probar la voz, necesitáis al menos dos móviles con Vaylo.
+*Para probarlo sin datos móviles, podéis desactivarlos y mantener el Wi-Fi y el Bluetooth encendidos. La invitación por QR usa Servicios de Google Play.* [Pruebas paso a paso](docs/pruebas.md)
 
-## ¿Qué pasa si se pierde el enlace?
+## Preguntas frecuentes
 
-Si os alejáis y los móviles dejan de estar conectados, los mensajes pueden no llegar. Puedes dejar un mensaje pendiente para que Vaylo intente enviarlo cuando recuperéis la conexión. La voz en grupo todavía está en pruebas. Si necesitas ayuda urgente, contacta con los servicios de emergencia.
+<details>
+<summary><strong>¿Qué puedo abrir sin internet?</strong></summary>
 
-¿Algo no funciona como esperabas? Cuéntanos qué estabas haciendo y qué móvil usas. [Avisar de un problema](https://github.com/IraitzZZ/Vaylo/issues)
+Puedes consultar las paradas que ya guardaste y el historial de tu moto. También puedes intercambiar mensajes por la conexión local mientras los móviles sigan enlazados. La descarga inicial de la app y las aplicaciones externas de mapas pueden requerir internet.
+
+</details>
+
+<details>
+<summary><strong>¿Vaylo llama a emergencias si hay un accidente?</strong></summary>
+
+Las solicitudes de ayuda de **Sesión** se envían a los compañeros conectados. Puedes adjuntar tu ubicación si tú decides incluirla. En una emergencia, contacta con los servicios de emergencia.
+
+</details>
+
+<details>
+<summary><strong>¿Qué se ha probado en móviles físicos?</strong></summary>
+
+Se ha comprobado el texto entre dos móviles por Wi-Fi Direct, la conexión por invitación QR y la retransmisión de texto a través de otro móvil. La voz en grupo sigue siendo experimental. Quedan por probar la voz con varios saltos, la compatibilidad con intercomunicadores y el alcance en carretera. [Estado de las pruebas](docs/conectividad.md)
+
+</details>
+
+<details>
+<summary><strong>¿Dónde están mis rutas y los datos del garaje?</strong></summary>
+
+Se guardan en la instalación de Vaylo Pruebas en tu móvil. Al compartir un itinerario o enviar un aviso, el grupo puede recibir una copia. Los compañeros que retransmiten los mensajes pueden leer el contenido que reciben. [Más sobre la conexión y las invitaciones](docs/conectividad.md)
+
+</details>
 
 ---
 
-[Guía de pruebas](docs/pruebas.md) · [Cómo funciona la conexión](docs/conectividad.md) · [Guía de desarrollo y créditos](docs/desarrollo.md)
+**¿Qué te gustaría mejorar para tu próxima salida?** Cuéntanos qué probaste, qué pasó y qué móvil usas. [Compartir una idea o avisar de un problema](https://github.com/IraitzZZ/Vaylo/issues)
+
+[Visitar la web](https://iraitzzz.github.io/Vaylo/) · [Guía de pruebas](docs/pruebas.md) · [Guía de desarrollo y créditos](docs/desarrollo.md)
