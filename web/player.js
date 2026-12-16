@@ -294,7 +294,7 @@ let wheelFrame = 0;
 theater.addEventListener('wheel', (event) => {
   if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
   event.preventDefault();
-  wheelTarget = (wheelTarget ?? window.scrollY) + event.deltaY * .22;
+  wheelTarget = (wheelTarget ?? window.scrollY) + event.deltaY * .55;
   if (wheelFrame) return;
   const easeWheel = () => {
     const difference = wheelTarget - window.scrollY;
@@ -304,7 +304,7 @@ theater.addEventListener('wheel', (event) => {
       wheelFrame = 0;
       return;
     }
-    window.scrollBy(0, difference * .18);
+    window.scrollBy(0, difference * .24);
     wheelFrame = requestAnimationFrame(easeWheel);
   };
   wheelFrame = requestAnimationFrame(easeWheel);
