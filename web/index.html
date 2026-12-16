@@ -4,11 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Recorre Vaylo, una app Android de código abierto para grupos de coches y motos.">
-  <title>Vaylo — La ruta sigue</title>
+  <meta name="description" content="Vaylo es una app Android en desarrollo para comunicar grupos de motos y coches mediante conexión local cuando falla la cobertura móvil.">
+  <link rel="canonical" href="https://iraitzzz.github.io/Vaylo/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="Vaylo">
+  <meta property="og:title" content="Vaylo: comunicación en grupo cuando falla la cobertura">
+  <meta property="og:description" content="Una app Android en desarrollo para grupos de motos y coches. Conoce cómo funciona la conexión local de Vaylo.">
+  <meta property="og:url" content="https://iraitzzz.github.io/Vaylo/">
+  <meta property="og:image" content="https://iraitzzz.github.io/Vaylo/assets/puerto.webp">
+  <meta property="og:image:alt" content="Dos motoristas recorren un puerto de montaña">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Vaylo: comunicación en grupo cuando falla la cobertura">
+  <meta name="twitter:description" content="Una app Android en desarrollo para grupos de motos y coches. Conoce cómo funciona la conexión local de Vaylo.">
+  <meta name="twitter:image" content="https://iraitzzz.github.io/Vaylo/assets/puerto.webp">
+  <title>Vaylo | App de comunicación para motoristas sin cobertura</title>
   <link rel="icon" href="./assets/vaylo.png">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./player.js"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Vaylo",
+          "url": "https://iraitzzz.github.io/Vaylo/",
+          "inLanguage": "es"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Vaylo",
+          "url": "https://iraitzzz.github.io/Vaylo/",
+          "applicationCategory": "CommunicationApplication",
+          "operatingSystem": "Android 13 o posterior",
+          "description": "App Android en desarrollo para grupos de motos y coches que explora la comunicación local entre móviles cuando falla la cobertura móvil.",
+          "inLanguage": "es"
+        }
+      ]
+    }
+  </script>
 </head>
 <body>
   <header class="site-header" id="inicio">
@@ -90,6 +125,22 @@
         <article><span aria-hidden="true">↔</span><h3>Mensajes entre móviles</h3><p>El prototipo intercambia texto con dispositivos cercanos mediante Wi-Fi Direct y Nearby Connections.</p></article>
         <article><span aria-hidden="true">⊞</span><h3>Grupos por QR o código</h3><p>Crea una salida y comparte la invitación con tus compañeros antes de poneros en marcha.</p></article>
         <article><span aria-hidden="true">⌁</span><h3>Rutas, avisos y garaje</h3><p>La hoja de ruta incluye recorridos sin conexión, avisos de carretera y mantenimiento del vehículo.</p></article>
+      </div>
+    </section>
+    <section class="search-content" aria-labelledby="search-content-title">
+      <div class="wrap search-content-grid">
+        <div>
+          <p class="eyebrow"><span></span> COMUNICACIÓN LOCAL</p>
+          <h2 id="search-content-title">Comunicación entre motoristas cuando falla la cobertura</h2>
+        </div>
+        <div class="search-content-copy">
+          <p>Vaylo es un proyecto de app Android para grupos que salen en moto o coche. Su objetivo es ayudar a mantener el contacto entre móviles cercanos cuando no hay señal móvil, mediante conexiones locales y sin depender de un servidor central propio.</p>
+          <p>El prototipo permite intercambiar mensajes de texto por Wi-Fi Direct y Nearby Connections, y crear un grupo con un QR o un código. La voz continua y otras funciones de carretera están en desarrollo; consulta el estado y el código fuente en <a href="https://github.com/IraitzZZ/Vaylo">GitHub</a>.</p>
+          <h3>¿Vaylo ya está disponible para descargar?</h3>
+          <p>No. Vaylo sigue en fase de prototipo y todavía no hay una versión publicada para descargar.</p>
+          <h3>¿Se puede hablar con el grupo sin cobertura?</h3>
+          <p>La comunicación local entre móviles es el objetivo del proyecto. El intercambio de texto está probado en el prototipo; la voz continua sigue siendo experimental y pendiente de pruebas físicas.</p>
+        </div>
       </div>
     </section>
     <section class="roadmap" id="funciones">

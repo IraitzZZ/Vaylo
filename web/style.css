@@ -142,6 +142,14 @@ h2{font-size:clamp(46px,7vw,107px);margin:0;font-weight:800;line-height:.98;lett
 .product-cards article>span{display:grid;place-items:center;width:34px;height:34px;background:#40272b;border-radius:6px;color:#ffa18f;font-size:18px}
 .product-cards h3{margin:13px 0 4px;line-height:1.2;font-size:clamp(16px,1.6vw,23px);letter-spacing:-.035em}
 .product-cards p{margin:0;color:#b9b2c1;font-size:14px}
+.search-content{padding:clamp(72px,10vw,140px) 0;background:#0d0d10;color:#eae7ed}
+.search-content-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,90px);align-items:start}
+.search-content h2{max-width:13ch;font-size:clamp(38px,5vw,66px)}
+.search-content-copy{max-width:65ch;color:#bdb7c2;font-size:16px;line-height:1.75}
+.search-content-copy p{margin:0 0 18px}
+.search-content-copy h3{margin:30px 0 8px;color:#f4f3f5;font-size:19px;line-height:1.35;letter-spacing:-.02em}
+.search-content-copy a{color:#ff9b8a;text-decoration:underline;text-underline-offset:3px}
+.search-content-copy a:hover{color:#ffc0b7}
 .roadmap{padding:0 0 clamp(80px,11vw,150px)}
 .roadmap-head{padding:31px 0 37px;border-top:1px solid var(--line)}
 .roadmap-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 clamp(30px,5vw,58px)}
@@ -182,6 +190,7 @@ h2{font-size:clamp(46px,7vw,107px);margin:0;font-weight:800;line-height:.98;lett
  .tour-dock{grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;width:calc(100% - 23px);margin-bottom:6px}
  .chapter-nav button{padding-inline:3px;font-size:9px}.tour-skip{font-size:9px}
  .overview-grid,.roadmap-head{grid-template-columns:1fr;gap:18px}.footer-main{grid-template-columns:1fr}.footer-main img{display:none}
+ .search-content-grid{grid-template-columns:1fr;gap:20px}.search-content h2{font-size:clamp(38px,10vw,58px);max-width:15ch}
  .roadmap-category-header,.roadmap-feature-list{grid-template-columns:1fr}
  .roadmap-nav{gap:6px}.roadmap-nav a{padding:7px 12px}
  .site-nav{min-height:58px}.site-nav nav{font-size:11px}.site-brand{font-size:24px}.site-brand img{width:23px;height:23px;margin-right:3px}
