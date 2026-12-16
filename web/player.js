@@ -250,11 +250,11 @@ function draw() {
   const enter = smooth(phase / .22);
   const focus = smooth((phase - .23) / .31) * (1 - smooth((phase - .78) / .22));
   const direction = 1 - 2 * phoneSide;
-  device.style.setProperty('--phone-y', (direction * (9 + (motion ? 1.5 * focus : 0)) +
-    (motion ? .8 * Math.sin(step * .5) : 0)) + 'deg');
-  device.style.setProperty('--phone-x', (3.5 + (motion ? 1.5 * focus : 0)) + 'deg');
-  device.style.setProperty('--shadow-x', direction * 18 + 'px');
-  device.style.setProperty('--back-shadow-x', direction * 20 + 'px');
+  const narrowLayout = window.innerWidth <= 600;
+  device.style.setProperty('--phone-y', direction * (narrowLayout ? 5 : 20) + 'deg');
+  device.style.setProperty('--phone-x', (narrowLayout ? direction * 9 : 4 + (motion ? 1.5 * focus : 0)) + 'deg');
+  device.style.setProperty('--shadow-x', direction * (narrowLayout ? 8 : 24) + 'px');
+  device.style.setProperty('--back-shadow-x', direction * (narrowLayout ? 10 : 27) + 'px');
   const zoom = 1 + (motion ? focus * (index === stageLength - 1 ? .06 : .14) : 0);
   camera.style.transform = 'translate(' + (motion ? (-8 + (index % 3) * 8) * focus : 0) +
     'px,' + (motion ? (-10 * focus + 12 * (1 - enter)) : 0) + 'px) scale(' + cameraScale * zoom + ')';
