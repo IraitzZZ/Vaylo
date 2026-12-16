@@ -318,7 +318,10 @@ pin.addEventListener('touchend', (event) => {
   const endY = event.changedTouches[0]?.clientY ?? touchStartY;
   const delta = touchStartY - endY;
   touchStartY = null;
-  if (Math.abs(delta) > 24) advanceOneScene(Math.sign(delta));
+  if (Math.abs(delta) <= 24) return;
+  const direction = Math.sign(delta);
+  if ((direction > 0 && lastIndex >= stageLength - 1) || (direction < 0 && lastIndex <= 0)) return;
+  advanceOneScene(direction);
 }, { passive: true });
 previous.addEventListener('click', () => goToScene(Math.max(0, lastIndex - 1)));
 next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, lastIndex + 1)));
