@@ -33,7 +33,7 @@ internal fun GroupPlans(
     Panel("Posición en la ruta") {
         Hint("Acordad el nombre de la ruta y el sentido. El kilómetro se introduce en parado y vence a los cinco minutos.")
         Field("Kilómetro recorrido", km, 8) { km = it }
-        Button(enabled = ready && trip != null && position != null, onClick = {
+        PrimaryAction(enabled = ready && trip != null && position != null, onClick = {
             send("Km · $route · $position")
         }) { Text("Compartir posición") }
         positions.sortedByDescending { it.second }.forEach { (name, value) -> Text("$name · km $value") }
@@ -41,7 +41,7 @@ internal fun GroupPlans(
         if (behind != null) {
             Text("Detrás · ${behind.first}")
             listOf("Reduce el ritmo", "Pararemos pronto", "Deja más distancia").forEach { signal ->
-                OutlinedButton(enabled = ready, onClick = { send("Para ${behind.first} · $signal") }) {
+                SecondaryAction(enabled = ready, onClick = { send("Para ${behind.first} · $signal") }) {
                     Text(signal)
                 }
             }
@@ -56,7 +56,7 @@ internal fun GroupPlans(
             val spread = positions.maxOf { it.second } - positions.minOf { it.second }
             if (spread >= 1) Text("El grupo está repartido en %.1f km. Acordad un punto de encuentro.".format(spread))
         }
-        if (next != null) Button(enabled = ready, onClick = { send("Encuentro · ${next.take(108)}") }) {
+        if (next != null) PrimaryAction(enabled = ready, onClick = { send("Encuentro · ${next.take(108)}") }) {
             Text("Proponer la próxima parada")
         }
         mesh.messages.filter { it.incoming && it.text.startsWith("Encuentro · ") }.takeLast(3)
@@ -115,7 +115,7 @@ internal fun Outbox(mesh: ClusterState, log: RideLog) {
         if (room == null) Hint("Crea un grupo o únete por invitación para usar la bandeja.")
         else {
             Field("Mensaje", draft, 120) { draft = it }
-            Button(enabled = draft.isNotBlank(), onClick = {
+            PrimaryAction(enabled = draft.isNotBlank(), onClick = {
                 enqueue(log, room, draft.trim())
                 draft = ""
             }) { Text("Dejar pendiente") }

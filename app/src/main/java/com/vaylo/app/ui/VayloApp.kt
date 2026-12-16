@@ -1,20 +1,16 @@
 package com.vaylo.app.ui
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.graphicsLayer
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,10 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vaylo.app.R
 import com.vaylo.app.RideBook
 import com.vaylo.app.communication.NearbyState
@@ -106,85 +100,77 @@ internal fun VayloApp(connections: Connections) {
                 }
                 return@Column
             }
-            Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-                Brand {
-                    TextButton(onClick = { section = Section.Session }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Box(Modifier.size(7.dp).background(
-                                if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                CircleShape,
-                            ))
-                            Text(if (voice.phase.active && !voice.micMuted) "Micrófono activo" else status)
+            NavigationFrame(section, select = { destination ->
+                if (section == destination) tool = 0 else section = destination
+            }) { frame ->
+                Column(frame.padding(horizontal = 16.dp)) {
+                    Brand {
+                        ConnectionBadge(status, hadConnection, voice.phase.active && !voice.micMuted) {
+                            section = Section.Session
                         }
                     }
-                }
-                if (section.tools.size > 1) ToolTabs(section.tools, tool) { tool = it }
-                Spacer(Modifier.height(6.dp))
-                holder.SaveableStateProvider(section.name + "/" + tool) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        if (tool == 0) Cover(section)
-                        if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
-                        if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
-                        when (section) {
-                            Section.Group -> when (tool) {
-                                1 -> GroupPlans(mesh, book, ready, send)
-                                2 -> Outbox(mesh, log)
-                                3 -> LinkHistory(mesh, log)
-                                else -> {
-                                    GroupControls(mode, { mode = it }, mesh.status.active || voice.phase.active,
-                                        nearbyState, session)
-                                    Conversation(messages.filterNot {
-                                        it.incoming && it.text.startsWith("Para Vaylo ") &&
-                                            !it.text.startsWith("Para ${mesh.alias} · ")
-                                    })
-                                    Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
+                    key(section) {
+                        if (section.tools.size > 1) ToolTabs(section.tools, tool) { tool = it }
+                    }
+                    holder.SaveableStateProvider(section.name + "/" + tool) {
+                        val entrance = remember { Animatable(0f) }
+                        LaunchedEffect(Unit) { entrance.animateTo(1f, tween(280, easing = FastOutSlowInEasing)) }
+                        Column(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                alpha = .35f + .65f * entrance.value
+                                translationY = 16.dp.toPx() * (1f - entrance.value)
+                            }.verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            if (tool == 0) Cover(section, detail = when (section) {
+                                Section.Group -> if (hasSession) status else "Conecta con tus compañeros"
+                                Section.Road -> "Avisos y señales del grupo"
+                                Section.Routes -> book.trips.firstOrNull()?.let { trip ->
+                                    trip.stops.getOrNull(trip.visited)?.let { "Próxima parada · $it" } ?: trip.name
+                                } ?: "Planifica el recorrido"
+                                Section.Garage -> book.garage.firstOrNull()?.let { "${it.name} · ${it.km} km" }
+                                    ?: "Vehículos y revisiones"
+                                Section.Session -> if (voice.phase.active) "Voz conectada" else "Privacidad y ayuda"
+                            })
+                            if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
+                            if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
+                            when (section) {
+                                Section.Group -> when (tool) {
+                                    1 -> GroupPlans(mesh, book, ready, send)
+                                    2 -> Outbox(mesh, log)
+                                    3 -> LinkHistory(mesh, log)
+                                    else -> {
+                                        GroupControls(mode, { mode = it }, mesh.status.active || voice.phase.active,
+                                            nearbyState, session)
+                                        Conversation(messages.filterNot {
+                                            it.incoming && it.text.startsWith("Para Vaylo ") &&
+                                                !it.text.startsWith("Para ${mesh.alias} · ")
+                                        })
+                                        Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
+                                    }
                                 }
+                                Section.Road -> when (tool) {
+                                    1 -> RoadSensors(ready, send, log)
+                                    else -> Road(messages, ready, send)
+                                }
+                                Section.Routes -> when (tool) {
+                                    1 -> TripPlanning(book, messages, ready, send, group, log)
+                                    2 -> TripJournal(book, log)
+                                    else -> Routes(book, save, messages, ready, send, mesh, group)
+                                }
+                                Section.Garage -> when (tool) {
+                                    1 -> RunningCosts(book, log)
+                                    2 -> GarageEquipment(book, messages, ready, send, log)
+                                    3 -> Diagnostics(book, log)
+                                    else -> Garage(book, save)
+                                }
+                                Section.Session -> Session(status, group, nearbyState.status.active, ready, send, log,
+                                    clear = { group.mesh.clearHistory(); session.clearHistory() },
+                                    leave = { session.stop(); group.stopGroup(); mode = GroupMode.Invite; section = Section.Group },
+                                    replay = { tour = true })
                             }
-                            Section.Road -> when (tool) {
-                                1 -> RoadSensors(ready, send, log)
-                                else -> Road(messages, ready, send)
-                            }
-                            Section.Routes -> when (tool) {
-                                1 -> TripPlanning(book, messages, ready, send, group, log)
-                                2 -> TripJournal(book, log)
-                                else -> Routes(book, save, messages, ready, send, mesh, group)
-                            }
-                            Section.Garage -> when (tool) {
-                                1 -> RunningCosts(book, log)
-                                2 -> GarageEquipment(book, messages, ready, send, log)
-                                3 -> Diagnostics(book, log)
-                                else -> Garage(book, save)
-                            }
-                            Section.Session -> Session(status, group, nearbyState.status.active, ready, send, log,
-                                clear = { group.mesh.clearHistory(); session.clearHistory() },
-                                leave = { session.stop(); group.stopGroup(); mode = GroupMode.Invite; section = Section.Group },
-                                replay = { tour = true })
                         }
                     }
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                windowInsets = WindowInsets(0, 0, 0, 0),
-            ) {
-                Section.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = section == destination,
-                        onClick = {
-                            section = destination
-                        },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                        label = { Text(destination.label, fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
                 }
             }
         }
@@ -211,7 +197,7 @@ private fun GroupControls(
         TextButton(onClick = { change(GroupMode.Invite) }, enabled = canSwitch) {
             Text(stringResource(R.string.invite_back))
         }
-        OutlinedButton(
+        SecondaryAction(
             onClick = {
                 change(if (mode == GroupMode.ManualMesh) GroupMode.Direct else GroupMode.ManualMesh)
             },

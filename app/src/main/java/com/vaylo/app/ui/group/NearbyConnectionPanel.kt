@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +26,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vaylo.app.R
+import com.vaylo.app.ui.PrimaryAction
+import com.vaylo.app.ui.SecondaryAction
 import com.vaylo.app.communication.NearbyState
 import com.vaylo.app.communication.NearbyStatus
 import com.vaylo.app.communication.WifiDirectSession
@@ -62,7 +62,7 @@ internal fun NearbyConnectionPanel(state: NearbyState, session: WifiDirectSessio
             )
 
             if (!state.status.active) {
-                Button(onClick = {
+                PrimaryAction(onClick = {
                     if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
                         session.discover()
                     } else {
@@ -76,7 +76,7 @@ internal fun NearbyConnectionPanel(state: NearbyState, session: WifiDirectSessio
             if (state.status == NearbyStatus.Discovering) {
                 state.peers.forEach { peer ->
                     val name = peer.name.ifBlank { stringResource(R.string.nearby_unknown_peer) }
-                    OutlinedButton(
+                    SecondaryAction(
                         onClick = { session.connect(peer) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -90,7 +90,7 @@ internal fun NearbyConnectionPanel(state: NearbyState, session: WifiDirectSessio
             }
 
             if (state.status.active && state.status != NearbyStatus.Closing) {
-                OutlinedButton(onClick = session::stop) {
+                SecondaryAction(onClick = session::stop) {
                     Text(stringResource(
                         if (state.status == NearbyStatus.Connected) R.string.nearby_disconnect
                         else R.string.nearby_cancel,
@@ -112,7 +112,7 @@ private fun MessageControls(state: NearbyState, send: (String) -> Unit) {
         label = { Text(stringResource(R.string.nearby_message_label)) },
         singleLine = true,
     )
-    Button(onClick = { send(message.trim()) }, enabled = message.isNotBlank() && !state.sending) {
+    PrimaryAction(onClick = { send(message.trim()) }, enabled = message.isNotBlank() && !state.sending) {
         Text(stringResource(R.string.nearby_send))
     }
     if (state.sent) {

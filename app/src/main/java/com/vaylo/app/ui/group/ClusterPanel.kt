@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +31,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vaylo.app.R
+import com.vaylo.app.ui.PrimaryAction
+import com.vaylo.app.ui.SecondaryAction
 import com.vaylo.app.communication.mesh.ClusterSession
 import com.vaylo.app.communication.mesh.ClusterState
 import com.vaylo.app.communication.mesh.ClusterStatus
@@ -115,7 +115,7 @@ internal fun ClusterPanel(advanced: Boolean) {
                 }
                 state.invitation?.let { InvitationCard(it, showQr) { showQr = !showQr } }
                 if (!advanced && connected.isNotEmpty()) {
-                    OutlinedButton(onClick = { showLinks = !showLinks }) {
+                    SecondaryAction(onClick = { showLinks = !showLinks }) {
                         Text(stringResource(if (showLinks) R.string.invite_hide_links else R.string.invite_manage_links))
                     }
                 }
@@ -129,13 +129,13 @@ internal fun ClusterPanel(advanced: Boolean) {
                     NeighborRow(neighbor, session)
                 }
                 MeshMessages(state, session::send)
-                OutlinedButton(onClick = group::stopGroup) {
+                SecondaryAction(onClick = group::stopGroup) {
                     Text(stringResource(if (advanced) R.string.mesh_stop else R.string.invite_leave))
                 }
             } else {
                 if (voice.phase != VoicePhase.Idle) VoiceControls(group, null)
                 if (advanced) {
-                    Button(onClick = { start(null, false) }) { Text(stringResource(R.string.mesh_start)) }
+                    PrimaryAction(onClick = { start(null, false) }) { Text(stringResource(R.string.mesh_start)) }
                 } else {
                     GroupInvitationEntry { invite, revealQr -> start(invite, revealQr) }
                 }
@@ -185,7 +185,7 @@ private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
                 onClick = { group.service?.deafen(!voice.deafened) },
                 label = { Text(stringResource(R.string.voice_deafen)) },
             )
-            OutlinedButton(onClick = { group.service?.end(keepMesh = true) }) { Text("Terminar voz") }
+            SecondaryAction(onClick = { group.service?.end(keepMesh = true) }) { Text("Terminar voz") }
         }
         else -> {
             if (voice.phase == VoicePhase.PermissionDenied) Text(stringResource(R.string.voice_permission))
@@ -208,7 +208,7 @@ private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
                 } else {
                     Text(stringResource(R.string.invite_voice_hint), style = MaterialTheme.typography.bodyMedium)
                 }
-                Button(
+                PrimaryAction(
                     enabled = sessionCode.trim().length >= 6,
                     onClick = {
                         val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
@@ -232,18 +232,18 @@ private fun NeighborRow(neighbor: MeshNeighbor, session: ClusterSession) {
         when {
             code != null -> {
                 Text(stringResource(R.string.mesh_code, code))
-                Button(onClick = { session.verify(neighbor.endpoint, true) }) {
+                PrimaryAction(onClick = { session.verify(neighbor.endpoint, true) }) {
                     Text(stringResource(R.string.mesh_match))
                 }
-                OutlinedButton(onClick = { session.verify(neighbor.endpoint, false) }) {
+                SecondaryAction(onClick = { session.verify(neighbor.endpoint, false) }) {
                     Text(stringResource(R.string.mesh_reject))
                 }
             }
-            neighbor.canConnect -> OutlinedButton(onClick = { session.connect(neighbor.endpoint) }) {
+            neighbor.canConnect -> SecondaryAction(onClick = { session.connect(neighbor.endpoint) }) {
                 Text(stringResource(R.string.nearby_connect, name))
             }
             neighbor.status == NeighborStatus.Connected ->
-                OutlinedButton(onClick = { session.disconnect(neighbor.endpoint) }) {
+                SecondaryAction(onClick = { session.disconnect(neighbor.endpoint) }) {
                     Text(stringResource(R.string.mesh_disconnect, name))
                 }
         }
@@ -261,7 +261,7 @@ private fun MeshMessages(state: ClusterState, send: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Button(
+        PrimaryAction(
             onClick = {
                 send(text.trim())
                 text = ""

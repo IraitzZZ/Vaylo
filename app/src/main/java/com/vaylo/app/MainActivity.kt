@@ -11,7 +11,6 @@ import com.vaylo.app.communication.NearbyState
 import com.vaylo.app.communication.WifiDirectSession
 import com.vaylo.app.communication.voice.VoiceGroup
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.vaylo.app.ui.VayloApp
@@ -22,10 +21,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        enableEdgeToEdge()
         setContent {
             VayloTheme {
                 VayloApp(connections)

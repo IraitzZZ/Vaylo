@@ -70,15 +70,15 @@ internal fun TripJournal(book: RideBook, log: RideLog) {
     }
     if (trip != null) Panel("Diario de viaje") {
         Field("Nota de la parada", note, 200) { note = it }
-        OutlinedButton(enabled = note.isNotBlank(), onClick = {
+        SecondaryAction(enabled = note.isNotBlank(), onClick = {
             log.add("journal:${trip.id}", "${clock(System.currentTimeMillis())} · ${note.trim()}")
             note = ""
         }) { Text("Guardar nota") }
         log["journal:${trip.id}"].forEach { Text(it) }
-        OutlinedButton(enabled = !exporting, onClick = { picker.launch(arrayOf("image/*")) }) {
+        SecondaryAction(enabled = !exporting, onClick = { picker.launch(arrayOf("image/*")) }) {
             Text("Elegir fotos (${photos.size})")
         }
-        Button(enabled = !exporting, onClick = { export.launch("Vaylo-diario.zip") }) {
+        PrimaryAction(enabled = !exporting, onClick = { export.launch("Vaylo-diario.zip") }) {
             Text(if (exporting) "Exportando…" else "Exportar diario y fotos")
         }
         if (status.isNotEmpty()) Hint(status)

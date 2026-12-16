@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.vaylo.app.communication.RideMessage
@@ -30,9 +32,18 @@ internal fun Conversation(messages: List<RideMessage>) {
         Hint("Últimos 50 mensajes de esta sesión. El envío no garantiza la entrega.")
         val format = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
         messages.asReversed().forEach {
-            HorizontalDivider()
-            Hint("${it.author} · ${format.format(Instant.ofEpochMilli(it.time))}")
-            Text(it.text)
+            val side = if (it.incoming) Alignment.Start else Alignment.End
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = side) {
+                Hint("${it.author} · ${format.format(Instant.ofEpochMilli(it.time))}")
+                Spacer(Modifier.height(5.dp))
+                Surface(
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    shape = RoundedCornerShape(18.dp, 18.dp, if (it.incoming) 18.dp else 5.dp,
+                        if (it.incoming) 5.dp else 18.dp),
+                    color = if (it.incoming) MaterialTheme.colorScheme.surfaceContainerHighest
+                        else MaterialTheme.colorScheme.primary,
+                ) { Text(it.text, Modifier.padding(horizontal = 15.dp, vertical = 10.dp)) }
+            }
         }
     }
 }
@@ -86,7 +97,7 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
         }
         Field("Tramo o lugar aproximado", place, 55) { place = it }
         Field("Sentido (opcional)", toward, 35) { toward = it }
-        Button(enabled = ready && place.isNotBlank(), onClick = {
+        PrimaryAction(enabled = ready && place.isNotBlank(), onClick = {
             send("Aviso · $type · ${place.trim()} · ${toward.trim().ifBlank { "Ambos sentidos" }}")
             place = ""
         }) { Text("Compartir aviso") }
@@ -94,7 +105,7 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
     Panel("Señales rápidas") {
         Hint("Cada botón envía un mensaje al grupo. Úsalos solo en parado.")
         listOf("Necesito repostar", "Vamos a parar", "Voy más atrás").forEach {
-            OutlinedButton(enabled = ready, onClick = { send(it) }, modifier = Modifier.fillMaxWidth()) { Text(it) }
+            SecondaryAction(enabled = ready, onClick = { send(it) }, modifier = Modifier.fillMaxWidth()) { Text(it) }
         }
     }
 }
@@ -119,13 +130,13 @@ internal fun Session(
 
         if (voice.phase.active) {
             Text(if (voice.micMuted) "Micrófono silenciado" else "Voz activa")
-            OutlinedButton(onClick = { group.service?.mute(!voice.micMuted) }) {
+            SecondaryAction(onClick = { group.service?.mute(!voice.micMuted) }) {
                 Text(if (voice.micMuted) "Activar micrófono" else "Silenciar micrófono")
             }
         } else Hint("Micrófono apagado")
         Hint("Los mensajes se borran al cerrar la sesión. Las rutas guardadas y el garaje se conservan en este móvil.")
         if (directActive || mesh.status.active || voice.phase.active) {
-            Button(onClick = leave) { Text("Cerrar sesión de grupo") }
+            PrimaryAction(onClick = leave) { Text("Cerrar sesión de grupo") }
         }
     }
     Panel("Ayuda y llegada") {
@@ -133,7 +144,7 @@ internal fun Session(
         if (ready) Help(send) else Hint("Conéctate desde Grupo para pedir ayuda.")
         val lastArrival = log["arrival"].firstOrNull()
         if (lastArrival != null) Hint("Última llegada · $lastArrival")
-        OutlinedButton(onClick = {
+        SecondaryAction(onClick = {
             val arrival = clock(System.currentTimeMillis())
             log.add("arrival", arrival)
             val room = mesh.invitation?.serviceSuffix()
@@ -142,7 +153,7 @@ internal fun Session(
             else log.set("arrivalPending", listOf(arrival))
         }) { Text("Registrar llegada") }
         val pending = log["arrivalPending"].firstOrNull()
-        if (pending != null) OutlinedButton(enabled = ready, onClick = {
+        if (pending != null) SecondaryAction(enabled = ready, onClick = {
             send("He llegado bien · $pending")
             log.set("arrivalPending", emptyList())
         }) { Text("Enviar llegada guardada al grupo actual") }
@@ -205,7 +216,7 @@ private fun Help(send: (String) -> Unit) {
         TextButton(onClick = { coords = "" }) { Text("Quitar ubicación") }
     }
     if (error) Hint("Sin ubicación. Revisa los permisos o escribe dónde estás.")
-    Button(enabled = reason.isNotBlank() && pending == null, onClick = {
+    PrimaryAction(enabled = reason.isNotBlank() && pending == null, onClick = {
         send("Necesito ayuda · " + reason.trim() + if (coords.isEmpty()) "" else " · $coords")
         coords = ""
         reason = ""

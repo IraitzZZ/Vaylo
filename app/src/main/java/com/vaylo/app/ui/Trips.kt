@@ -7,6 +7,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,7 +30,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun Delete(label: String, remove: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
-    TextButton(onClick = { confirm = true }) { Text("Eliminar") }
+    TextButton(onClick = { confirm = true }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("¿Eliminar $label?") },
@@ -38,7 +42,14 @@ internal fun Delete(label: String, remove: () -> Unit) {
 
 @Composable
 internal fun Field(label: String, value: String, max: Int = 50, update: (String) -> Unit) {
+    val palette = MaterialTheme.colorScheme
     OutlinedTextField(value, { if (it.length <= max) update(it) }, Modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = palette.surfaceContainerHighest.copy(alpha = .7f),
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+            focusedContainerColor = palette.surfaceContainer,
+        ),
+        shape = MaterialTheme.shapes.small,
         label = { Text(label) }, singleLine = true)
 }
 
@@ -56,7 +67,7 @@ internal fun Routes(
         places = trip?.stops?.joinToString("\n").orEmpty()
     }
     if (edit == null) {
-        Button(onClick = { open(null) }, modifier = Modifier.fillMaxWidth()) { Text("Nueva ruta") }
+        PrimaryAction(onClick = { open(null) }, modifier = Modifier.fillMaxWidth()) { Text("Nueva ruta") }
         ImportRoute { save(book.save(it)) }
     } else {
         Panel(if (edit == "") "Nueva ruta" else "Editar ruta") {
@@ -68,7 +79,7 @@ internal fun Routes(
             val trip = Trip(name.trim(), stops)
             Hint("Incluye al menos dos lugares. Al editar se reinicia el progreso.")
             Row {
-                Button(enabled = name.isNotBlank() && stops.size >= 2, onClick = {
+                PrimaryAction(modifier = Modifier.weight(1f), enabled = name.isNotBlank() && stops.size >= 2, onClick = {
                     save(book.save(if (edit.isNullOrEmpty()) trip else trip.copy(id = edit!!)))
                     edit = null
                 }) { Text("Guardar") }
@@ -83,7 +94,7 @@ internal fun Routes(
         Panel(if (transfer.guide != null) "Relevo de guía · ${transfer.trip.name}" else "Ruta recibida · ${transfer.trip.name}") {
             Text(transfer.trip.stops.joinToString(" → "))
             Hint("${transfer.trip.visited} paradas completadas")
-            Button(onClick = { save(book.save(transfer.trip)) }) { Text("Guardar itinerario") }
+            PrimaryAction(onClick = { save(book.save(transfer.trip)) }) { Text("Guardar itinerario") }
         }
     }
     val incoming = messages.filter { it.incoming }.mapNotNull { Trip.parse(it.text) }
@@ -91,7 +102,7 @@ internal fun Routes(
     incoming.forEach { trip ->
         Panel("Del grupo · ${trip.name}") {
             Text(trip.stops.joinToString(" → "))
-            Button(onClick = { save(book.save(trip)) }) { Text("Guardar en el móvil") }
+            PrimaryAction(onClick = { save(book.save(trip)) }) { Text("Guardar en el móvil") }
         }
     }
     Hint("Las paradas se guardan sin conexión. Abrir una en otra app de mapas puede requerir datos.")
@@ -101,23 +112,37 @@ internal fun Routes(
         key(trip.id) {
             Panel(trip.name) {
                 Text("${trip.visited} de ${trip.stops.size} paradas")
-                LinearProgressIndicator(progress = { trip.visited.toFloat() / trip.stops.size },
+                val progress by animateFloatAsState(trip.visited.toFloat() / trip.stops.size, label = "Ruta")
+                LinearProgressIndicator(progress = { progress },
                     modifier = Modifier.fillMaxWidth())
                 trip.stops.forEachIndexed { index, place ->
-                    Text((if (index < trip.visited) "✓ " else "${index + 1}. ") + place,
-                        color = if (index == trip.visited) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface)
+                    val current = index == trip.visited
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(shape = CircleShape, modifier = Modifier.size(32.dp),
+                            color = when {
+                                current -> MaterialTheme.colorScheme.primary
+                                index < trip.visited -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                            }) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(if (index < trip.visited) "✓" else "${index + 1}",
+                                    style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        Text(place, style = if (current) MaterialTheme.typography.titleMedium
+                            else MaterialTheme.typography.bodyLarge)
+                    }
                 }
                 val next = trip.stops.getOrNull(trip.visited)
                 if (next != null) {
-                    OutlinedButton(onClick = {
+                    SecondaryAction(onClick = {
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(next))))
                         } catch (_: ActivityNotFoundException) {
                             Toast.makeText(context, "Instala una app de mapas", Toast.LENGTH_SHORT).show()
                         }
                     }) { Text("Ver en el mapa · $next") }
-                    Button(onClick = { save(book.save(trip.copy(visited = trip.visited + 1))) }) {
+                    PrimaryAction(onClick = { save(book.save(trip.copy(visited = trip.visited + 1))) }) {
                         Text("Marcar llegada")
                     }
                     val meeting = "Encuentro · $next"
@@ -129,11 +154,11 @@ internal fun Routes(
                     save(book.save(trip.copy(visited = if (next == null) 0 else trip.visited - 1)))
                 }) { Text(if (next == null) "Repetir ruta" else "Deshacer llegada") }
                 if (linked) {
-                    OutlinedButton(onClick = { group.mesh.sendRoute(RouteTransfer(trip)) }) {
+                    SecondaryAction(onClick = { group.mesh.sendRoute(RouteTransfer(trip)) }) {
                         Text("Transferir itinerario al grupo")
                     }
                 } else if (Trip.parse(trip.message)?.message == trip.message) {
-                    OutlinedButton(enabled = ready, onClick = { send(trip.message) }) { Text("Compartir ruta") }
+                    SecondaryAction(enabled = ready, onClick = { send(trip.message) }) { Text("Compartir ruta") }
                 } else Hint("Para compartir, usa hasta 120 caracteres en total y evita los símbolos · y →.")
                 ExportText("Vaylo-ruta.json", RouteTransfer(trip).encode().decodeToString(1),
                     "Exportar itinerario", "application/json")

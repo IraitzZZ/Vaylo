@@ -35,14 +35,14 @@ internal fun Diagnostics(book: RideBook, log: RideLog) {
     }
     Panel("Lectura OBD-II") {
         Hint("Usa un ELM327 Bluetooth clásico con el vehículo estacionado. Se consultan códigos almacenados.")
-        OutlinedButton(enabled = !running, onClick = {
+        SecondaryAction(enabled = !running, onClick = {
             if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
                 listDevices()
             else permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
         }) { Text("Ver adaptadores emparejados") }
         devices.forEach { device ->
-            OutlinedButton(enabled = !running && bike != null, onClick = {
-                val vehicle = bike ?: return@OutlinedButton
+            SecondaryAction(enabled = !running && bike != null, onClick = {
+                val vehicle = bike ?: return@SecondaryAction
                 running = true
                 result = "Consultando códigos…"
                 scope.launch {

@@ -5,12 +5,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +34,8 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.vaylo.app.R
+import com.vaylo.app.ui.PrimaryAction
+import com.vaylo.app.ui.SecondaryAction
 import com.vaylo.app.communication.mesh.GroupInvite
 
 @Composable
@@ -46,10 +51,12 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
             if (invite == null) invalid = true else start(invite, false)
         }
     }
-    Button(onClick = { start(GroupInvite.create(), true) }, modifier = Modifier.fillMaxWidth()) {
+    PrimaryAction(onClick = { start(GroupInvite.create(), true) }, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.invite_create))
     }
-    OutlinedButton(
+    SecondaryAction(
         onClick = {
             codeEntry = true
             invalid = false
@@ -61,7 +68,11 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
             })
         },
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.invite_join)) }
+    ) {
+        Icon(painterResource(R.drawable.ic_scan), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.invite_join))
+    }
     if (!codeEntry) {
         TextButton(onClick = { codeEntry = true }) { Text(stringResource(R.string.invite_use_code)) }
     } else {
@@ -81,7 +92,7 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(enabled = rawCode.isNotBlank(), onClick = {
+        PrimaryAction(enabled = rawCode.isNotBlank(), onClick = {
             val invite = GroupInvite.fromCode(rawCode)
             if (invite == null) invalid = true else start(invite, false)
         }) { Text(stringResource(R.string.invite_submit)) }
@@ -90,7 +101,7 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
 
 @Composable
 internal fun InvitationCard(invitation: GroupInvite, expanded: Boolean, toggle: () -> Unit) {
-    OutlinedButton(onClick = toggle) {
+    SecondaryAction(onClick = toggle) {
         Text(stringResource(if (expanded) R.string.invite_hide else R.string.invite_share))
     }
     if (expanded) {

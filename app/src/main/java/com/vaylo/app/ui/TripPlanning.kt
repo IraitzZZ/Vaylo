@@ -20,7 +20,7 @@ internal fun ChooseTrip(book: RideBook): Trip? {
     val selection = book.trips.firstOrNull { it.id == id } ?: book.trips.firstOrNull()
     if (selection == null) Hint("Guarda un itinerario en Rutas para seleccionarlo aquí.")
     else Box {
-        OutlinedButton(onClick = { expanded = true }) { Text(selection.name) }
+        SecondaryAction(onClick = { expanded = true }) { Text(selection.name) }
         DropdownMenu(expanded, { expanded = false }) {
             book.trips.forEach { trip ->
                 DropdownMenuItem(text = { Text(trip.name) }, onClick = { id = trip.id; expanded = false })
@@ -62,7 +62,7 @@ internal fun TripPlanning(
         val neighbors = mesh.neighbors.filter { it.status == NeighborStatus.Connected }
         if (neighbors.isEmpty()) Hint("Conecta un vecino por malla para cederle el itinerario y el progreso.")
         neighbors.forEach { neighbor ->
-            OutlinedButton(enabled = trip != null, onClick = {
+            SecondaryAction(enabled = trip != null, onClick = {
                 if (trip != null) {
                     group.mesh.sendRoute(RouteTransfer(trip, neighbor.name), neighbor.endpoint)
                     log.add("guide", "${neighbor.name} · ${trip.name} · ${clock(System.currentTimeMillis())}")
@@ -96,7 +96,7 @@ private fun DetourPoll(messages: List<RideMessage>, ready: Boolean, send: (Strin
     Panel("Votación de desvíos") {
         Field("Opción A", first, 40) { first = it.filterNot { c -> c == '|' } }
         Field("Opción B", second, 40) { second = it.filterNot { c -> c == '|' } }
-        Button(enabled = ready && first.isNotBlank() && second.isNotBlank() && first.trim() != second.trim(),
+        PrimaryAction(enabled = ready && first.isNotBlank() && second.isNotBlank() && first.trim() != second.trim(),
             onClick = { send("Desvío|${UUID.randomUUID().toString().take(8)}|${first.trim()}|${second.trim()}") }) {
             Text("Abrir votación")
         }
@@ -105,7 +105,7 @@ private fun DetourPoll(messages: List<RideMessage>, ready: Boolean, send: (Strin
             val votes = messages.filter { it.text == prefix + "0" || it.text == prefix + "1" }
                 .asReversed().distinctBy { it.author }
             poll.drop(2).forEachIndexed { index, label ->
-                OutlinedButton(enabled = ready, onClick = { send(prefix + index) }) {
+                SecondaryAction(enabled = ready, onClick = { send(prefix + index) }) {
                     Text("$label · ${votes.count { it.text == prefix + index }}")
                 }
             }

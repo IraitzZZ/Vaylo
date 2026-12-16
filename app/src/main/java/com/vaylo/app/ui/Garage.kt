@@ -15,18 +15,20 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
     var adding by rememberSaveable { mutableStateOf(book.garage.isEmpty()) }
     var name by rememberSaveable { mutableStateOf("") }
     var km by rememberSaveable { mutableStateOf("") }
-    if (!adding) Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
-        Text("Añadir vehículo")
-    } else Panel("Nuevo vehículo") {
-        Field("Marca y modelo", name) { name = it }
-        Distance("Kilometraje actual", km) { km = it }
-        Button(enabled = name.isNotBlank() && km.isNotEmpty(), onClick = {
-            save(book.save(Vehicle(name.trim(), km.toInt())))
-            name = ""
-            km = ""
-            adding = false
-        }) { Text("Añadir al garaje") }
-        if (book.garage.isNotEmpty()) TextButton(onClick = { adding = false }) { Text("Cancelar") }
+    if (!adding) {
+        PrimaryAction(onClick = { adding = true }) { Text("Añadir vehículo") }
+    } else {
+        Panel("Nuevo vehículo") {
+            Field("Marca y modelo", name) { name = it }
+            Distance("Kilometraje actual", km) { km = it }
+            PrimaryAction(enabled = name.isNotBlank() && km.isNotEmpty(), onClick = {
+                save(book.save(Vehicle(name.trim(), km.toInt())))
+                name = ""
+                km = ""
+                adding = false
+            }) { Text("Añadir al garaje") }
+            if (book.garage.isNotEmpty()) TextButton(onClick = { adding = false }) { Text("Cancelar") }
+        }
     }
     book.garage.forEach { bike ->
         key(bike.id) {
@@ -37,7 +39,7 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
                 val value = current.toIntOrNull()
                 if (value != bike.km) {
                     if (value == null || value < minimum) Hint("Introduce al menos $minimum km.")
-                    Button(enabled = value != null && value >= minimum,
+                    PrimaryAction(enabled = value != null && value >= minimum,
                         onClick = { save(book.save(bike.copy(km = current.toInt()))) }) {
                         Text("Actualizar kilometraje")
                     }
@@ -79,7 +81,7 @@ private fun Distance(label: String, value: String, update: (String) -> Unit) {
 @Composable
 private fun Maintenance(bike: Vehicle, save: (Vehicle) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { expanded = !expanded }) {
+    SecondaryAction(onClick = { expanded = !expanded }) {
         Text(if (expanded) "Cancelar" else "Registrar revisión")
     }
     if (!expanded) return
@@ -96,7 +98,7 @@ private fun Maintenance(bike: Vehicle, save: (Vehicle) -> Unit) {
     val validDate = date.isEmpty() || (next != null && next > today)
     if (!validKm) Hint("El kilometraje debe superar el actual.")
     if (!validDate) Hint("Escribe una fecha futura válida o deja el campo vacío.")
-    Button(enabled = task.isNotBlank() && validDate && validKm, onClick = {
+    PrimaryAction(enabled = task.isNotBlank() && validDate && validKm, onClick = {
         val entry = ServiceEntry(task.trim(), bike.km, today, km.toIntOrNull(), next)
         save(bike.copy(history = listOf(entry) + bike.history))
         expanded = false

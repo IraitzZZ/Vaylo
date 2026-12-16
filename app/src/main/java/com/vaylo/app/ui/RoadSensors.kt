@@ -65,7 +65,7 @@ internal fun RoadSensors(ready: Boolean, send: (String) -> Unit, log: RideLog) {
         if (peak > 0) {
             Text("Posible impacto · ${peak.toInt()} m/s²")
             Field("Tramo aproximado", place) { place = it }
-            Button(enabled = ready && place.isNotBlank(), onClick = {
+            PrimaryAction(enabled = ready && place.isNotBlank(), onClick = {
                 send("Aviso · Bache · ${place.trim()} · Ambos sentidos")
                 peak = 0f
             }) { Text("Confirmar y compartir") }
@@ -101,7 +101,7 @@ internal fun RoadSensors(ready: Boolean, send: (String) -> Unit, log: RideLog) {
     Panel("Tramos sin cobertura móvil") {
         Hint("La medición se guarda solo en este móvil. Indica el tramo y toma muestras en paradas seguras.")
         Field("Tramo", segment) { segment = it }
-        Button(enabled = segment.isNotBlank(), onClick = {
+        PrimaryAction(enabled = segment.isNotBlank(), onClick = {
             permission.launch(arrayOf(Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
         }) { Text("Medir servicio móvil") }

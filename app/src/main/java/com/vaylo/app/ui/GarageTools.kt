@@ -20,7 +20,7 @@ internal fun ChooseVehicle(book: RideBook): Vehicle? {
     val bike = book.garage.firstOrNull { it.id == id } ?: book.garage.firstOrNull()
     if (bike == null) Hint("Añade un vehículo en Mantenimiento.")
     else androidx.compose.foundation.layout.Box {
-        OutlinedButton(onClick = { expanded = true }) { Text(bike.name) }
+        SecondaryAction(onClick = { expanded = true }) { Text(bike.name) }
         DropdownMenu(expanded, { expanded = false }) {
             book.garage.forEach {
                 DropdownMenuItem(text = { Text(it.name) }, onClick = { id = it.id; expanded = false })
@@ -64,7 +64,7 @@ internal fun RunningCosts(book: RideBook, log: RideLog) {
         Field("Ruta o tipo de trayecto", ride) { ride = it }
         Field("Distancia (km)", km, 10) { km = it }
         Field("Combustible (L)", liters, 10) { liters = it }
-        Button(enabled = ride.isNotBlank() && distance != null && fuel != null, onClick = {
+        PrimaryAction(enabled = ride.isNotBlank() && distance != null && fuel != null, onClick = {
             if (distance != null && fuel != null) {
                 log.add(key, "${ride.trim()} · %.2f L/100 km · %.1f km".format(fuel / distance * 100, distance))
                 km = ""
@@ -87,7 +87,7 @@ internal fun GarageEquipment(
         var who by rememberSaveable { mutableStateOf("") }
         Field("Herramienta o equipo", item, 44) { item = it }
         Field("Quién lo lleva", who, 44) { who = it }
-        Button(enabled = ready && item.isNotBlank() && who.isNotBlank(), onClick = {
+        PrimaryAction(enabled = ready && item.isNotBlank() && who.isNotBlank(), onClick = {
             send("Equipo · ${item.trim()} · ${who.trim()}")
         }) { Text("Compartir equipo") }
         messages.asReversed().filter { it.text.startsWith("Equipo · ") }
@@ -111,7 +111,7 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
         ToolTabs(types, types.indexOf(type)) { type = types[it] }
         Field("Altura (cm)", height, 3) { if (it.all(Char::isDigit)) height = it }
         Field("Anchura (cm)", width, 3) { if (it.all(Char::isDigit)) width = it }
-        Button(enabled = (height.toIntOrNull() ?: 0) > 0 && (width.toIntOrNull() ?: 0) > 0,
+        PrimaryAction(enabled = (height.toIntOrNull() ?: 0) > 0 && (width.toIntOrNull() ?: 0) > 0,
             onClick = { log.set("profile:${bike.id}", listOf(type, height, width)) }) { Text("Guardar perfil") }
         if (profileHeight != null) Hint("Guardado · ${values.first()}, $profileHeight cm de alto, $profileWidth cm de ancho")
     }
@@ -129,7 +129,7 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
                 excluded = if (it == 0) "" else types[it - 1]
             }
             Hint("Elige el tipo excluido por la señal o «Todos» si se permiten los tres.")
-            Button(onClick = { log.set("limits:${trip.id}", listOf(maxHeight, maxWidth, excluded)) }) {
+            PrimaryAction(onClick = { log.set("limits:${trip.id}", listOf(maxHeight, maxWidth, excluded)) }) {
                 Text("Guardar restricciones")
             }
         }
