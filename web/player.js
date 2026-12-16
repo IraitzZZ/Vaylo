@@ -306,7 +306,10 @@ pin.addEventListener('touchstart', (event) => {
   if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
 }, { passive: true });
 pin.addEventListener('touchmove', (event) => {
-  if (touchStartY !== null) event.preventDefault();
+  if (touchStartY === null) return;
+  const delta = touchStartY - event.touches[0].clientY;
+  if ((delta > 0 && lastIndex >= stageLength - 1) || (delta < 0 && lastIndex <= 0)) return;
+  event.preventDefault();
 }, { passive: false });
 pin.addEventListener('touchend', (event) => {
   if (touchStartY === null) return;
