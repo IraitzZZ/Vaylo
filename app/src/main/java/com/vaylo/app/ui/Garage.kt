@@ -1,0 +1,102 @@
+package com.vaylo.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import com.vaylo.app.RideBook
+import com.vaylo.app.ServiceEntry
+import com.vaylo.app.Vehicle
+import java.time.LocalDate
+
+@Composable
+internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
+    var adding by rememberSaveable { mutableStateOf(book.garage.isEmpty()) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var km by rememberSaveable { mutableStateOf("") }
+    if (!adding) Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+        Text("Añadir vehículo")
+    } else Panel("Nuevo vehículo") {
+        Field("Marca y modelo", name) { name = it }
+        Distance("Kilometraje actual", km) { km = it }
+        Button(enabled = name.isNotBlank() && km.isNotEmpty(), onClick = {
+            save(book.save(Vehicle(name.trim(), km.toInt())))
+            name = ""
+            km = ""
+            adding = false
+        }) { Text("Añadir al garaje") }
+        if (book.garage.isNotEmpty()) TextButton(onClick = { adding = false }) { Text("Cancelar") }
+    }
+    book.garage.forEach { bike ->
+        key(bike.id) {
+            Panel(bike.name) {
+                var current by rememberSaveable(bike.km) { mutableStateOf(bike.km.toString()) }
+                Distance("Kilómetros", current) { current = it }
+                val minimum = bike.history.maxOfOrNull { it.km } ?: 0
+                val value = current.toIntOrNull()
+                if (value != bike.km) {
+                    if (value == null || value < minimum) Hint("Introduce al menos $minimum km.")
+                    Button(enabled = value != null && value >= minimum,
+                        onClick = { save(book.save(bike.copy(km = current.toInt()))) }) {
+                        Text("Actualizar kilometraje")
+                    }
+                }
+                val today = LocalDate.now()
+                if (bike.reminders.isEmpty()) Hint("Registra una revisión para programar el próximo servicio.")
+                bike.reminders.forEach {
+                    val due = it.due(bike.km, today)
+                    val details = listOfNotNull(it.nextKm?.let { km -> "$km km" }, it.nextDate).joinToString(" o ")
+                    Text((if (due) "Pendiente" else "Próximo") + " · ${it.task} · $details",
+                        color = if (due) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                }
+                Maintenance(bike) { save(book.save(it)) }
+                if (bike.history.isNotEmpty()) {
+                    Text("Historial", style = MaterialTheme.typography.titleMedium)
+                    bike.history.forEachIndexed { index, item ->
+                        HorizontalDivider()
+                        Text(item.task)
+                        Hint("${item.date} · ${item.km} km")
+                        Delete(item.task) {
+                            save(book.save(bike.copy(history = bike.history.toMutableList().apply { removeAt(index) })))
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Delete(bike.name) { save(book.copy(garage = book.garage - bike)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Distance(label: String, value: String, update: (String) -> Unit) {
+    Field(label, value, 8) { if (it.all { c -> c in '0'..'9' }) update(it) }
+}
+
+@Composable
+private fun Maintenance(bike: Vehicle, save: (Vehicle) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { expanded = !expanded }) {
+        Text(if (expanded) "Cancelar" else "Registrar revisión")
+    }
+    if (!expanded) return
+    var task by rememberSaveable { mutableStateOf("") }
+    var km by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf("") }
+    Field("Trabajo realizado", task) { task = it }
+    Hint("Se guardará hoy con ${bike.km} km. Repetir el nombre sustituye el recordatorio anterior.")
+    Distance("Próxima revisión en el km (opcional)", km) { km = it }
+    Field("Próxima fecha (AAAA-MM-DD)", date, 10) { date = it }
+    val next = runCatching { LocalDate.parse(date) }.getOrNull()
+    val today = LocalDate.now()
+    val validKm = km.isEmpty() || km.toInt() > bike.km
+    val validDate = date.isEmpty() || (next != null && next > today)
+    if (!validKm) Hint("El kilometraje debe superar el actual.")
+    if (!validDate) Hint("Escribe una fecha futura válida o deja el campo vacío.")
+    Button(enabled = task.isNotBlank() && validDate && validKm, onClick = {
+        val entry = ServiceEntry(task.trim(), bike.km, today, km.toIntOrNull(), next)
+        save(bike.copy(history = listOf(entry) + bike.history))
+        expanded = false
+    }) { Text("Guardar revisión") }
+}

@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Vaylo</string>
-    <string name="prototype_status">Prototipo visual · Funciones en preparación</string>
-    <string name="group_prototype_status">Prototipo experimental · Texto local</string>
     <string name="mesh_use_direct">Volver a Wi-Fi Direct</string>
-    <string name="mesh_use_cluster">Abrir malla experimental</string>
     <string name="mesh_title">Malla experimental</string>
-    <string name="mesh_privacy">Requiere Servicios de Google Play. Nearby puede recopilar métricas de conexión y datos del dispositivo según tus ajustes de diagnóstico. Usa solo texto de prueba.</string>
+    <string name="mesh_privacy">Requiere Servicios de Google Play. Nearby puede recopilar métricas de conexión y datos del dispositivo según tus ajustes de diagnóstico. Los vecinos pueden leer tus mensajes.</string>
     <string name="mesh_idle">Inicia la malla en los móviles que quieras conectar.</string>
     <string name="mesh_starting">Activando el anuncio y la búsqueda…</string>
     <string name="mesh_searching">Buscando vecinos. Elige un móvil y compara el código en ambos.</string>
@@ -71,13 +68,13 @@
     <string name="voice_permission">Permite el micrófono en los ajustes de Vaylo para iniciar la voz.</string>
     <string name="voice_failed">No se pudo mantener el audio. Comprueba los permisos, la ruta de audio y que no haya otra llamada.</string>
     <string name="voice_link_lost">Se perdió el último enlace. La sesión de voz terminó.</string>
-    <string name="nearby_title">Conexión de prueba</string>
+    <string name="nearby_title">Wi-Fi Direct</string>
     <string name="nearby_idle">Abre Grupo en ambos móviles y busca dispositivos en los dos.</string>
     <string name="nearby_starting">Preparando Wi-Fi Direct…</string>
     <string name="nearby_searching">Buscando dispositivos. Elige únicamente el otro móvil con Vaylo.</string>
     <string name="nearby_pairing">Esperando la conexión Wi-Fi Direct. Acepta la invitación de Android en el otro móvil si aparece.</string>
     <string name="nearby_opening">Wi-Fi Direct enlazado. Abriendo el canal de texto…</string>
-    <string name="nearby_connected">Canal de texto conectado. Envía un mensaje de prueba.</string>
+    <string name="nearby_connected">Canal de texto conectado. Ya puedes escribir.</string>
     <string name="nearby_closing">Cerrando la sesión local…</string>
     <string name="nearby_permission_denied">Permite Dispositivos cercanos para buscar. Puedes habilitarlo en los ajustes de Vaylo.</string>
     <string name="nearby_unsupported">Wi-Fi Direct no está disponible en este dispositivo.</string>
@@ -97,48 +94,8 @@
     <string name="nearby_cancel">Cancelar</string>
     <string name="nearby_disconnect">Desconectar</string>
     <string name="nearby_example">Hola desde Vaylo</string>
-    <string name="nearby_message_label">Mensaje de prueba</string>
+    <string name="nearby_message_label">Mensaje</string>
     <string name="nearby_send">Enviar mensaje</string>
     <string name="nearby_sent">Mensaje enviado por el enlace local.</string>
     <string name="nearby_received">Último mensaje recibido</string>
-    <string name="nav_group">Grupo</string>
-    <string name="nav_routes">Rutas</string>
-    <string name="nav_alerts">Avisos</string>
-    <string name="nav_motorcycle">Moto</string>
-
-    <string name="group_title">Voz en grupo</string>
-    <string name="group_description">Para quienes ruedan en grupo.</string>
-    <string name="group_focus_title">Comunicación de proximidad</string>
-    <string name="group_focus_description">La idea es hablar entre móviles cercanos cuando falte cobertura.</string>
-    <string name="group_members_title">Integrantes</string>
-    <string name="group_members_description">Consulta prevista de quién está en el grupo y del estado de su conexión.</string>
-    <string name="group_help_title">Reagrupamiento y ayuda</string>
-    <string name="group_help_description">Punto de encuentro y solicitud de ayuda dentro del grupo.</string>
-
-    <string name="routes_title">Rutas</string>
-    <string name="routes_description">Prepara el recorrido antes de salir.</string>
-    <string name="routes_focus_title">Rutas sin conexión</string>
-    <string name="routes_focus_description">Descarga prevista del itinerario para consultarlo cuando falte cobertura.</string>
-    <string name="routes_saved_title">Rutas guardadas</string>
-    <string name="routes_saved_description">Recorridos preparados para próximas salidas.</string>
-    <string name="routes_location_title">Ubicación del grupo</string>
-    <string name="routes_location_description">Ubicación compartida entre participantes durante la salida.</string>
-
-    <string name="alerts_title">Avisos de carretera</string>
-    <string name="alerts_description">Comparte información útil sobre el tramo con tu grupo.</string>
-    <string name="alerts_focus_title">Peligros en ruta</string>
-    <string name="alerts_focus_description">Avisos previstos para obstáculos, firme deslizante y tramos cortados.</string>
-    <string name="alerts_nearby_title">Avisos cercanos</string>
-    <string name="alerts_nearby_description">Consulta de incidencias que afectan al recorrido.</string>
-    <string name="alerts_report_title">Compartir un aviso</string>
-    <string name="alerts_report_description">Envío del tipo de peligro y del tramo afectado al grupo.</string>
-
-    <string name="motorcycle_title">Mi moto</string>
-    <string name="motorcycle_description">Lleva al día el mantenimiento de tu moto.</string>
-    <string name="motorcycle_focus_title">Próximas revisiones</string>
-    <string name="motorcycle_focus_description">Seguimiento previsto de revisiones por fecha o kilometraje.</string>
-    <string name="motorcycle_reminders_title">Recordatorios</string>
-    <string name="motorcycle_reminders_description">Avisos para aceite, cadena, neumáticos y otras tareas.</string>
-    <string name="motorcycle_history_title">Historial de mantenimiento</string>
-    <string name="motorcycle_history_description">Registro de las tareas realizadas y de cuándo se hicieron.</string>
 </resources>

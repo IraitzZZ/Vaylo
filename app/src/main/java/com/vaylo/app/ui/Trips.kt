@@ -1,0 +1,123 @@
+package com.vaylo.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.vaylo.app.RideBook
+import com.vaylo.app.Trip
+import com.vaylo.app.communication.RideMessage
+
+@Composable
+internal fun Delete(label: String, remove: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    TextButton(onClick = { confirm = true }) { Text("Eliminar") }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("¿Eliminar $label?") },
+        text = { Text("Se borrará del móvil con todo su historial.") },
+        confirmButton = { TextButton(onClick = { confirm = false; remove() }) { Text("Eliminar") } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+internal fun Field(label: String, value: String, max: Int = 50, update: (String) -> Unit) {
+    OutlinedTextField(value, { if (it.length <= max) update(it) }, Modifier.fillMaxWidth(),
+        label = { Text(label) }, singleLine = true)
+}
+
+@Composable
+internal fun Routes(
+    book: RideBook, save: (RideBook) -> Unit, messages: List<RideMessage>,
+    ready: Boolean, send: (String) -> Unit,
+) {
+    var edit by rememberSaveable { mutableStateOf<String?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var places by rememberSaveable { mutableStateOf("") }
+    fun open(trip: Trip?) {
+        edit = trip?.id ?: ""
+        name = trip?.name.orEmpty()
+        places = trip?.stops?.joinToString("\n").orEmpty()
+    }
+    if (edit == null) {
+        Button(onClick = { open(null) }, modifier = Modifier.fillMaxWidth()) { Text("Nueva ruta") }
+    } else {
+        Panel(if (edit == "") "Nueva ruta" else "Editar ruta") {
+            Field("Nombre", name) { name = it }
+            OutlinedTextField(places, { if (it.length <= 1000) places = it }, Modifier.fillMaxWidth(),
+                minLines = 3, label = { Text("Una parada por línea") },
+                placeholder = { Text("Sotres\nPoncebos\nArenas de Cabrales") })
+            val stops = places.lines().map { it.trim() }.filter { it.isNotBlank() }
+            val trip = Trip(name.trim(), stops)
+            Hint("Incluye al menos dos lugares. Al editar se reinicia el progreso.")
+            Row {
+                Button(enabled = name.isNotBlank() && stops.size >= 2, onClick = {
+                    save(book.save(if (edit.isNullOrEmpty()) trip else trip.copy(id = edit!!)))
+                    edit = null
+                }) { Text("Guardar") }
+                TextButton(onClick = { edit = null }) { Text("Cancelar") }
+            }
+        }
+    }
+    val incoming = messages.filter { it.incoming }.mapNotNull { Trip.parse(it.text) }
+        .distinctBy { it.message }.filter { trip -> book.trips.none { it.message == trip.message } }
+    incoming.forEach { trip ->
+        Panel("Del grupo · ${trip.name}") {
+            Text(trip.stops.joinToString(" → "))
+            Button(onClick = { save(book.save(trip)) }) { Text("Guardar en el móvil") }
+        }
+    }
+    Hint("Las paradas se guardan sin conexión. Abrir una en otra app de mapas puede requerir datos.")
+    if (!ready) Hint("Conecta un grupo para compartir rutas y puntos de encuentro.")
+    val context = LocalContext.current
+    book.trips.forEach { trip ->
+        key(trip.id) {
+            Panel(trip.name) {
+                Text("${trip.visited} de ${trip.stops.size} paradas")
+                LinearProgressIndicator(progress = { trip.visited.toFloat() / trip.stops.size },
+                    modifier = Modifier.fillMaxWidth())
+                trip.stops.forEachIndexed { index, place ->
+                    Text((if (index < trip.visited) "✓ " else "${index + 1}. ") + place,
+                        color = if (index == trip.visited) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface)
+                }
+                val next = trip.stops.getOrNull(trip.visited)
+                if (next != null) {
+                    OutlinedButton(onClick = {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(next))))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, "Instala una app de mapas", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Ver en el mapa · $next") }
+                    Button(onClick = { save(book.save(trip.copy(visited = trip.visited + 1))) }) {
+                        Text("Marcar llegada")
+                    }
+                    val meeting = "Encuentro · $next"
+                    if (meeting.length <= 120) TextButton(enabled = ready, onClick = { send(meeting) }) {
+                        Text("Proponer encuentro en $next")
+                    }
+                } else Text("Ruta completada")
+                if (trip.visited > 0) TextButton(onClick = {
+                    save(book.save(trip.copy(visited = if (next == null) 0 else trip.visited - 1)))
+                }) { Text(if (next == null) "Repetir ruta" else "Deshacer llegada") }
+                if (Trip.parse(trip.message)?.message == trip.message) {
+                    OutlinedButton(enabled = ready, onClick = { send(trip.message) }) { Text("Compartir ruta") }
+                } else Hint("Para compartir, usa hasta 120 caracteres en total y evita los símbolos · y →.")
+                Row {
+                    TextButton(onClick = { open(trip) }, enabled = edit == null) { Text("Editar") }
+                    if (edit != trip.id) Delete(trip.name) {
+                        save(book.copy(trips = book.trips - trip))
+                    }
+                }
+            }
+        }
+    }
+}

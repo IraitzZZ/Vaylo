@@ -6,7 +6,7 @@ Vaylo nace para ayudar a los motoristas a seguir en contacto con su grupo
 cuando falta cobertura móvil. El objetivo es que móviles cercanos
 puedan comunicarse por voz sin depender de un servidor central propio.
 
-[Estado del proyecto](#estado-del-proyecto) · [Descarga](#descarga) · [Funciones previstas](#funciones-previstas)
+[Estado del proyecto](#estado-del-proyecto) · [Descarga](#descarga) · [Cómo probar la app](#cómo-probar-la-app)
 
 ## Descarga
 
@@ -24,7 +24,7 @@ de Android. El prototipo está pensado para Android 13 o posterior.
 Vaylo está en **fase de prototipo**. El responsable del proyecto probó
 manualmente la conexión directa por Wi-Fi Direct y recibió un mensaje de texto
 en un segundo móvil Android. Este modo sigue siendo el caso base de Grupo.
-Rutas, Avisos y Moto siguen siendo prototipos visuales.
+La app incluye un recorrido de bienvenida, avisos de carretera, itinerarios locales, garaje y controles de sesión.
 
 Grupo también incluye un modo experimental de texto con Nearby Connections
 Cluster. **El responsable del proyecto probó el texto multihop en móviles y
@@ -150,18 +150,47 @@ físicas aparte.
 4. Pulsa **Desconectar** en uno y comprueba el aviso en el otro. Reinicia la
    búsqueda en ambos. Comprueba también **Cancelar** durante la búsqueda.
 
-El prototipo utiliza el nombre de dispositivo que muestra Android y conserva
-en memoria el último mensaje recibido. Usa solo texto de prueba. El canal de
-la aplicación todavía carece de autenticación y cifrado propios.
+Wi-Fi Direct utiliza el nombre de dispositivo que muestra Android. El canal
+de la aplicación carece de autenticación y cifrado propios.
 
-## Funciones previstas
+## Cómo probar la app
 
-| Área | Qué queremos incorporar |
-| --- | --- |
-| **Grupo** | Voz entre móviles cercanos, estado del grupo, reagrupamiento y solicitudes de ayuda. |
-| **Rutas** | Recorridos guardados, descarga para consultarlos sin conexión y ubicación compartida. |
-| **Avisos** | Compartir peligros en carretera y consultar incidencias del recorrido. |
-| **Moto** | Historial de mantenimiento y recordatorios por fecha o kilometraje. |
+Instala la misma compilación en dos móviles Android 13 o posteriores.
+Realiza las pruebas en parado. La guía inicial se puede deslizar, avanzar,
+retroceder o saltar. Después de pulsar **Empezar** o **Saltar**, cierra y vuelve
+a abrir la app. Debe aparecer Grupo. Para volver a verla, usa **Sesión →
+Repetir recorrido guiado**. La preferencia queda guardada por instalación.
+
+1. **Grupo**. Conecta los teléfonos por QR o código como se explica arriba.
+   Cambia de pestaña y comprueba que se conserva el enlace. El historial
+   en memoria muestra hasta 50 mensajes recientes por sesión, incluidos los
+   intentos de envío. No hay confirmación de entrega ni reenvío al reconectar.
+2. **Carretera**. Elige un peligro e indica el tramo y el sentido. En el otro
+   móvil confirma al grupo o esconde el aviso localmente. Comprueba también
+   las señales rápidas en Grupo. Los avisos desaparecen de Carretera a los
+   30 minutos, al salir del historial o al cerrar la sesión.
+3. **Rutas**. Crea un itinerario con un lugar por línea. Compártelo con el
+   grupo y guárdalo desde Rutas en el segundo móvil. Las rutas cortas viajan
+   como texto (120 caracteres incluidos nombre, prefijo y separadores).
+   Marca una llegada y prueba a proponer la parada siguiente. El listado y
+   el progreso funcionan sin internet. Abrir la parada en el mapa requiere
+   una app externa y puede necesitar conexión.
+4. **Garaje**. Añade un vehículo con 500 km y registra un cambio de aceite con
+   próxima revisión a los 1000 km. Actualiza el contador a 1000 y comprueba
+   que aparece como pendiente. Los recordatorios se muestran dentro de la
+   app por fecha o kilómetros. Cierra y vuelve a abrir para verificar que se
+   conservan las rutas y el garaje. Estos datos se guardan en el móvil.
+5. **Sesión**. Revisa el micrófono, confirma la llegada o pide ayuda con un
+   motivo. La ubicación se solicita solo si la añades expresamente. Verifica
+   que puedes quitarla antes de enviar o escribir el lugar si deniegas el
+   permiso. Las coordenadas viajan como texto visible para el grupo. Cierra
+   la sesión para desconectar y limpiar los mensajes de este móvil. Los
+   demás pueden conservar sus copias. Vaylo no llama a emergencias.
+
+La web presenta también ideas de futuro, como el diagnóstico OBD-II, la
+detección automática de baches y la navegación GPX. Esta versión se centra
+en los flujos manuales. Las fotos, el logotipo y Manrope proceden de
+`web/assets`. La licencia de la fuente se incluye en el APK.
 
 ## Desarrollo
 
@@ -171,6 +200,14 @@ genera una compilación de depuración desde PowerShell.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
+```
+
+En Linux o macOS, ejecuta las pruebas de lógica e interfaz (Robolectric),
+el análisis de Android y la compilación con:
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Para compilar desde la terminal, apunta `JAVA_HOME` a un JDK 17 disponible

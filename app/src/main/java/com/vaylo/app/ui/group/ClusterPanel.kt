@@ -17,7 +17,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +51,6 @@ internal fun ClusterPanel(advanced: Boolean) {
     val state by group.meshState.collectAsState()
     val voice by group.voiceState.collectAsState()
     val session = group.mesh
-    DisposableEffect(group) { onDispose { group.leavePanel() } }
     var pendingCode by rememberSaveable { mutableStateOf<String?>(null) }
     var showQr by rememberSaveable { mutableStateOf(false) }
     var showLinks by rememberSaveable { mutableStateOf(false) }

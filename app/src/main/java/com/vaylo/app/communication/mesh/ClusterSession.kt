@@ -1,5 +1,7 @@
 package com.vaylo.app.communication.mesh
 
+import com.vaylo.app.communication.RideMessage
+import com.vaylo.app.communication.appendMessage
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -47,6 +49,7 @@ internal data class ClusterState(
     val status: ClusterStatus = ClusterStatus.Idle,
     val alias: String = "",
     val neighbors: List<MeshNeighbor> = emptyList(),
+    val messages: List<RideMessage> = emptyList(),
     val lastMessage: MeshMessage? = null,
     val route: ObservedRoute? = null,
     val transferFailed: Boolean = false,
@@ -167,7 +170,13 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
 
     fun send(text: String) {
         val activeRelay = relay ?: return
-        state = state.copy(transferFailed = false)
+        if (activeRelay.atCapacity || connectedEndpoints().isEmpty() ||
+            text.isBlank() || text.length > MeshMessage.MAX_TEXT_LENGTH
+        ) return
+        state = state.copy(
+            transferFailed = false,
+            messages = state.messages.appendMessage(RideMessage(text, "Tú", false)),
+        )
         activeRelay.send(text, connectedEndpoints())
         state = state.copy(atCapacity = activeRelay.atCapacity)
     }
@@ -350,6 +359,9 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                 val message = activeRelay.receive(bytes, endpointId, connectedEndpoints())
                 state = state.copy(
                     lastMessage = message ?: state.lastMessage,
+                    messages = if (message == null) state.messages else state.messages.appendMessage(
+                        RideMessage(message.text, meshAlias(message.sender), true, id = message.id),
+                    ),
                     atCapacity = activeRelay.atCapacity,
                 )
                 if (message != null && message.hopsTaken > 1) {

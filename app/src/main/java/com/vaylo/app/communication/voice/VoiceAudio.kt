@@ -1,6 +1,8 @@
 package com.vaylo.app.communication.voice
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -20,7 +22,7 @@ import kotlin.concurrent.thread
 internal data class VoiceRoute(val microphone: String?, val speaker: String?)
 
 internal class VoiceAudio(
-    context: Context,
+    private val context: Context,
     private val emit: (ByteArray) -> Unit,
     private val publishRoute: (VoiceRoute) -> Unit,
     private val onFailure: () -> Unit,
@@ -62,6 +64,9 @@ internal class VoiceAudio(
     }
 
     fun start() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException("Microphone permission revoked")
+        }
         val inputSize = AudioRecord.getMinBufferSize(
             VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
         )

@@ -14,7 +14,6 @@ import android.os.Handler
 import android.os.Looper
 import java.io.Closeable
 import java.net.InetAddress
-import java.util.concurrent.atomic.AtomicReference
 
 internal enum class NearbyStatus(val active: Boolean = false) {
     Idle,
@@ -43,6 +42,7 @@ internal data class NearbyPeer(val id: String, val name: String)
 internal data class NearbyState(
     val status: NearbyStatus = NearbyStatus.Idle,
     val peers: List<NearbyPeer> = emptyList(),
+    val messages: List<RideMessage> = emptyList(),
     val received: String? = null,
     val sending: Boolean = false,
     val sent: Boolean = false,
@@ -117,6 +117,10 @@ internal class WifiDirectSession(
         state = NearbyState(NearbyStatus.Pairing)
         expireAfter(45_000, NearbyStatus.ConnectionFailed)
         whileActive(current) {
+            if (app.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                finish(NearbyStatus.PermissionDenied)
+                return@whileActive
+            }
             wifi.connect(current, config, action { failure ->
                 whileActive(current) {
                     if (state.status == NearbyStatus.Pairing) {
@@ -131,7 +135,10 @@ internal class WifiDirectSession(
 
     fun send(message: String) {
         if (state.status != NearbyStatus.Connected || state.sending || message.isBlank()) return
-        if (link?.send(message) == true) state = state.copy(sending = true, sent = false)
+        if (link?.send(message) == true) state = state.copy(
+            sending = true, sent = false,
+            messages = state.messages.appendMessage(RideMessage(message, "Tú", false)),
+        )
     }
 
     fun stop() {
@@ -193,6 +200,10 @@ internal class WifiDirectSession(
                 canFormGroup = true
                 state = NearbyState(NearbyStatus.Discovering)
                 expireAfter(75_000, NearbyStatus.SearchFinished)
+                if (app.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                    finish(NearbyStatus.PermissionDenied)
+                    return@whileActive
+                }
                 wifi.discoverPeers(current, action { failure ->
                     whileActive(current) {
                         if (state.status == NearbyStatus.Discovering) {
@@ -210,6 +221,10 @@ internal class WifiDirectSession(
 
     private fun readPeers(wifi: WifiP2pManager, current: WifiP2pManager.Channel) {
         if (state.status != NearbyStatus.Discovering) return
+        if (app.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            finish(NearbyStatus.PermissionDenied)
+            return
+        }
         wifi.requestPeers(current) { peers ->
             whileActive(current) {
                 if (state.status != NearbyStatus.Discovering) return@whileActive
@@ -238,6 +253,10 @@ internal class WifiDirectSession(
                 state = NearbyState(NearbyStatus.Opening)
                 expireAfter(33_000, NearbyStatus.ConnectionFailed)
                 wifi.stopPeerDiscovery(current, null)
+                if (app.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                    finish(NearbyStatus.PermissionDenied)
+                    return@whileActive
+                }
                 wifi.requestGroupInfo(current) { group ->
                     whileActive(current) groupInfo@{
                         if (state.status != NearbyStatus.Opening) return@groupInfo
@@ -252,10 +271,14 @@ internal class WifiDirectSession(
 
     private fun openLink(interfaceName: String, owner: Boolean, ownerAddress: InetAddress?) {
         lateinit var transport: PeerTextLink
-        val latestMessage = AtomicReference<String?>()
-        val deliverMessage = Runnable {
-            val message = latestMessage.getAndSet(null)
-            if (link === transport && message != null) state = state.copy(received = message)
+        // Drain bursts in order while bounding work queued by a remote peer.
+        val inbox = ArrayDeque<RideMessage>()
+        val deliverMessages = Runnable {
+            val batch = synchronized(inbox) { inbox.toList().also { inbox.clear() } }
+            if (link === transport && batch.isNotEmpty()) state = state.copy(
+                received = batch.last().text,
+                messages = (state.messages + batch).takeLast(50),
+            )
         }
         transport = PeerTextLink(
             interfaceName, owner, ownerAddress,
@@ -268,7 +291,11 @@ internal class WifiDirectSession(
                 }
             },
             onReceived = { message ->
-                if (latestMessage.getAndSet(message) == null) main.post(deliverMessage)
+                synchronized(inbox) {
+                    if (inbox.isEmpty()) main.post(deliverMessages)
+                    if (inbox.size == 50) inbox.removeFirst()
+                    inbox.addLast(RideMessage(message, "Wi-Fi Direct", true))
+                }
             },
             onSent = {
                 main.post { if (link === transport) state = state.copy(sending = false, sent = true) }
