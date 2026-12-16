@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="web/assets/vaylo.png" alt="Logo de Vaylo, un casco de moto rojo" width="120">
+  <img src="web/assets/vaylo.png" alt="Logo de Vaylo, un casco de moto rojo" width="80">
 </p>
 
 <h1 align="center">Vaylo</h1>
 
-<p align="center"><strong>Salid juntos. Seguid en contacto cuando falle la cobertura.</strong></p>
+<p align="center"><strong>Salid juntos.</strong> <em>Seguid en contacto cuando falle la cobertura.</em></p>
 
 <p align="center">
   <img src="web/assets/roadmap-grupo.webp" alt="Tres motoristas consultan un móvil junto a sus motos en un mirador de montaña" width="800">
@@ -15,12 +15,12 @@
   ·
   <a href="https://iraitzzz.github.io/Vaylo/">Visitar la web</a>
   <br>
-  Versión de prueba 0.2.0 · Android 13 o posterior
+  <em>Versión de prueba 0.2.0 · Android 13 o posterior</em>
 </p>
 
 ## Una salida con Vaylo
 
-Vaylo reúne el plan de la ruta, los avisos y el grupo en el móvil. Si os quedáis sin datos, podéis seguir enviándoos mensajes mientras los móviles mantengan la conexión entre ellos.
+Quedáis para salir, guardáis las paradas y, al llegar al puerto, desaparecen los datos móviles. **Si vuestros móviles siguen conectados entre sí**, podéis seguir enviándoos mensajes con Vaylo.
 
 - **Antes de salir**, guarda la ruta y sus paradas. Podrás volver a consultarlas aunque pierdas internet.
 - **En una parada**, avisa de gravilla o niebla, pide al grupo que espere o acordad dónde volver a encontraros.
@@ -30,6 +30,35 @@ Vaylo reúne el plan de la ruta, los avisos y el grupo en el móvil. Si os qued�
   <img src="web/assets/roadmap-rutas.webp" alt="Una carretera entre montañas para salir en moto" width="390">
   <img src="web/assets/roadmap-garaje.webp" alt="Una persona revisa una moto en el garaje" width="390">
 </p>
+
+## Cómo llega un mensaje sin datos móviles
+
+*Imagina que Ana y Cris no consiguen conectar sus móviles directamente. Si el de Bruno está conectado a ambos, puede pasar el mensaje de una a otra.*
+
+```mermaid
+flowchart LR
+    A["Ana · envía el mensaje"] --> B["Bruno · lo reenvía"]
+    B --> C["Cris · recibe el mensaje"]
+    classDef relay fill:#f34d36,color:#16181d,stroke:#f34d36,font-weight:bold
+    class B relay
+```
+
+| **2 móviles** | **Hasta 4 saltos** | **30 minutos** |
+| :---: | :---: | :---: |
+| Mínimo para probar el chat | Límite del recorrido de un mensaje por la malla | Tiempo máximo que Vaylo conserva un mensaje pendiente |
+
+*Un salto es el paso de un móvil a otro. El alcance en carretera aún no se ha medido.* [Cómo funciona la conexión](docs/conectividad.md)
+
+## Para cada parte de la salida
+
+| App | Para qué te puede servir |
+| --- | --- |
+| **Vaylo** | Enviar mensajes y avisos al grupo entre móviles cercanos, incluso sin datos, y consultar las paradas que ya guardaste. |
+| **REVER** | Dibujar una ruta en moto, descubrir recorridos y seguir la navegación. [Web oficial de REVER](https://www.rever.co/) |
+| **Waze** | Buscar indicaciones y consultar tráfico e incidencias en tiempo real. [Mapa oficial de Waze](https://www.waze.com/live-map/) |
+| **Detecht** | Planificar salidas en moto y usar funciones como la detección de accidentes. [Web oficial de Detecht](https://www.detechtapp.com/) |
+
+*Las funciones descritas proceden de cada proyecto. La tabla compara usos. El alcance y la calidad de conexión requieren pruebas en carretera.*
 
 ## Pruébala con alguien
 
