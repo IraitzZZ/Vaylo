@@ -328,7 +328,6 @@ $('chapter-nav').addEventListener('click', (event) => {
 });
 let gestureLocked = false;
 let gestureTimer;
-let touchStartY = null;
 function advanceOneScene(direction) {
   if (gestureLocked) return;
   gestureLocked = true;
@@ -344,26 +343,6 @@ theater.addEventListener('wheel', (event) => {
   event.preventDefault();
   advanceOneScene(direction);
 }, { passive: false });
-pin.addEventListener('touchstart', (event) => {
-  if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
-}, { passive: true });
-pin.addEventListener('touchmove', (event) => {
-  if (touchStartY === null) return;
-  if (lastIndex >= stageLength - 1) return;
-  const delta = touchStartY - event.touches[0].clientY;
-  if (delta < 0 && lastIndex <= 0) return;
-  event.preventDefault();
-}, { passive: false });
-pin.addEventListener('touchend', (event) => {
-  if (touchStartY === null) return;
-  const endY = event.changedTouches[0]?.clientY ?? touchStartY;
-  const delta = touchStartY - endY;
-  touchStartY = null;
-  if (Math.abs(delta) <= 24 || lastIndex >= stageLength - 1) return;
-  const direction = Math.sign(delta);
-  if (direction < 0 && lastIndex <= 0) return;
-  advanceOneScene(direction);
-}, { passive: true });
 previous.addEventListener('click', () => goToScene(Math.max(0, lastIndex - 1)));
 next.addEventListener('click', () => goToScene(Math.min(stageLength - 1, lastIndex + 1)));
 window.addEventListener('scroll', requestDraw, { passive: true });
