@@ -211,6 +211,7 @@ function drawChapterTransition(step, motion) {
   stage.style.setProperty('--chapter-slide', String(swap));
   stage.style.setProperty('--chapter-opacity', String(opacity));
   stage.style.setProperty('--chapter-drift', drift + 'px');
+  return swap;
 }
 
 // Read scroll geometry before rendering the current scene and its local progress.
@@ -245,11 +246,15 @@ function draw() {
     lastAction = tapped;
   }
   const motion = !reducedMotion.matches;
-  device.style.setProperty('--phone-y', (motion ? -13 + 3.5 * Math.sin((index + phase) * .55) : -13) + 'deg');
-  device.style.setProperty('--phone-x', (motion ? 5 + Math.sin((index + phase) * .4) : 5) + 'deg');
-  drawChapterTransition(step, motion);
+  const phoneSide = drawChapterTransition(step, motion);
   const enter = smooth(phase / .22);
   const focus = smooth((phase - .23) / .31) * (1 - smooth((phase - .78) / .22));
+  const direction = 1 - 2 * phoneSide;
+  device.style.setProperty('--phone-y', (direction * (9 + (motion ? 1.5 * focus : 0)) +
+    (motion ? .8 * Math.sin(step * .5) : 0)) + 'deg');
+  device.style.setProperty('--phone-x', (3.5 + (motion ? 1.5 * focus : 0)) + 'deg');
+  device.style.setProperty('--shadow-x', direction * 18 + 'px');
+  device.style.setProperty('--back-shadow-x', direction * 20 + 'px');
   const zoom = 1 + (motion ? focus * (index === stageLength - 1 ? .06 : .14) : 0);
   camera.style.transform = 'translate(' + (motion ? (-8 + (index % 3) * 8) * focus : 0) +
     'px,' + (motion ? (-10 * focus + 12 * (1 - enter)) : 0) + 'px) scale(' + cameraScale * zoom + ')';
