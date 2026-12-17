@@ -13,9 +13,11 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.1/downloads/Vaylo-Conduccion.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
+  ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
-  <em>Versión de prueba 0.6.0 · Android 13 o posterior</em>
+  <em>Versiones de prueba · Android 13 o posterior</em>
 </p>
 
 Vaylo es una app para **viajar en moto, coche o furgoneta**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
