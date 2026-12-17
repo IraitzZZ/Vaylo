@@ -1,16 +1,30 @@
 package com.vaylo.app
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
+@OptIn(ExperimentalTestApi::class)
 class OnboardingTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
@@ -22,16 +36,17 @@ class OnboardingTest {
         ui.onNodeWithText("Saltar").assertDoesNotExist()
         ui.onNodeWithText("Sesión").performClick()
         ui.onNodeWithText("Repetir recorrido guiado").performScrollTo().performClick()
-        ui.onNodeWithText("1 de 5").assertExists()
+        ui.onNodeWithText("1 de 7").assertExists()
     }
 
     @Test fun finishTourAndNavigate() {
         ui.onNodeWithText("Siguiente").performClick()
         ui.onNodeWithText("Atrás").performClick()
-        repeat(4) {
+        repeat(6) {
             ui.onNodeWithText("Siguiente").performClick()
-            ui.onNodeWithText("${it + 2} de 5").assertExists()
+            ui.onNodeWithText("${it + 2} de 7").assertExists()
         }
+        ui.onNodeWithText("Batería en segundo plano").assertIsDisplayed()
         ui.onNodeWithText("Empezar").performClick()
         assertTrue(ui.activity.getSharedPreferences("vaylo", 0).getBoolean("tourSeen", false))
         ui.activityRule.scenario.recreate()
@@ -73,6 +88,90 @@ class OnboardingTest {
         ui.onNodeWithText("Rutas").performClick()
         ui.onNode(hasText("Planificar") and hasClickAction()).assertIsDisplayed().performClick()
         ui.onNode(hasText("Diario") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test fun setupRequestsAndroidPermissionsAndChecksBatteryExemption() {
+        repeat(5) { ui.onNodeWithText("Siguiente").performClick() }
+        ui.onNodeWithText("Permisos de Vaylo").assertIsDisplayed()
+        ui.onNodeWithText("Permitir dispositivos cercanos").performScrollTo().performClick()
+        ui.runOnIdle {
+            val shadow = shadowOf(ui.activity)
+            val requested = shadow.lastRequestedPermission
+            assertTrue(Manifest.permission.NEARBY_WIFI_DEVICES in requested.requestedPermissions)
+            shadowOf(ui.activity.application).grantPermissions(*requested.requestedPermissions)
+            ui.activity.activityResultRegistry.dispatchResult(
+                requested.requestCode, requested.requestedPermissions.associateWith { true },
+            )
+        }
+        ui.onNodeWithText("Concedido").assertExists()
+        ui.onNodeWithText("Siguiente").performClick()
+        ui.onNodeWithText("Solicitar uso sin restricciones").performScrollTo().performClick()
+        ui.runOnIdle {
+            val activity = ui.activity
+            val shadow = shadowOf(activity)
+            val request = shadow.nextStartedActivityForResult.intent
+            assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, request.action)
+            assertEquals(activity.packageName, request.data?.schemeSpecificPart)
+            shadowOf(activity.getSystemService(PowerManager::class.java))
+                .setIgnoringBatteryOptimizations(activity.packageName, true)
+            shadow.receiveResult(request, Activity.RESULT_OK, Intent())
+        }
+        ui.onNodeWithText("Exención activa").assertExists()
+    }
+
+    @Test fun profileShowsSharedGarageAndKeepsRideStatsAfterRecreation() {
+        ui.onNodeWithText("Saltar").performClick()
+        ui.onNodeWithContentDescription("Abrir perfil").performClick()
+        profileScrollTo("Añadir vehículo").performClick()
+        profileScrollTo("Marca y modelo").performTextInput("Tracer")
+        profileScrollTo("Kilometraje actual").performTextInput("500")
+        profileScrollTo("Añadir al garaje").performClick()
+
+        profileScrollTo("Registrar salida en moto").performClick()
+        profileScrollTo("Distancia en km (opcional)").performTextInput("42")
+        profileScrollTo("Guardar salida").performClick()
+        ui.activityRule.scenario.recreate()
+
+        profileScrollTo("Salidas en moto").assertIsDisplayed()
+        ui.onNodeWithText("1").assertExists()
+        ui.onNodeWithText("42").assertExists()
+        profileScrollTo("Abrir garaje").performClick()
+        ui.onNodeWithText("Tracer").assertExists()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun profilePhotoCanBeReopenedAndRemoved() {
+        ui.onNodeWithText("Saltar").performClick()
+        ui.onNodeWithContentDescription("Abrir perfil").performClick()
+        val addPhoto = ui.onNodeWithText("Añadir foto")
+        ui.waitUntil(10_000) {
+            addPhoto.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Disabled) == null
+        }
+        addPhoto.performClick()
+        val source = File(ui.activity.cacheDir, "photo-sample.png")
+        source.outputStream().use {
+            Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        ui.runOnIdle {
+            val shadow = shadowOf(ui.activity)
+            val request = shadow.nextStartedActivityForResult.intent
+            val uri = Uri.parse("content://vaylo.test/profile-photo")
+            shadowOf(ui.activity.contentResolver).registerInputStreamSupplier(uri) { source.inputStream() }
+            shadow.receiveResult(request, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        ui.waitUntilAtLeastOneExists(hasText("Cambiar foto") or hasText("No se pudo actualizar la foto. Inténtalo otra vez."), 10_000)
+        ui.onNodeWithText("Cambiar foto").assertIsDisplayed()
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Cambiar foto").assertIsDisplayed()
+        ui.onNodeWithText("Quitar foto").performClick()
+        ui.waitUntilAtLeastOneExists(hasText("Añadir foto"), 10_000)
+        assertTrue(source.isFile)
+    }
+
+    private fun profileScrollTo(label: String): SemanticsNodeInteraction {
+        ui.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+        return ui.onNodeWithText(label)
     }
 
     @Test fun garageShowsDueMaintenanceAfterOdometerUpdate() {

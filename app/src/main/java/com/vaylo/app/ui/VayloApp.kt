@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vaylo.app.ProfilePhoto
 import com.vaylo.app.R
 import com.vaylo.app.RideBook
 import com.vaylo.app.communication.NearbyState
@@ -35,10 +36,18 @@ import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
 
 @Composable
-internal fun VayloApp(connections: Connections) {
+internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences("vaylo", Context.MODE_PRIVATE) }
-    var tour by rememberSaveable { mutableStateOf(!prefs.getBoolean("tourSeen", false)) }
+    var tour by rememberSaveable {
+        mutableStateOf(when {
+            !prefs.getBoolean("tourSeen", false) -> TourMode.Full
+            !prefs.getBoolean("setupSeen", false) -> TourMode.Setup
+            else -> null
+        })
+    }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var profileName by remember { mutableStateOf(prefs.getString("profileName", "").orEmpty()) }
     var section by rememberSaveable { mutableStateOf(Section.Group) }
     var tool by rememberSaveable(section) { mutableStateOf(0) }
     val log = rememberRideLog()
@@ -88,8 +97,9 @@ internal fun VayloApp(connections: Connections) {
     val groupOpen = hasSession || voice.phase.active
     val inChat = section == Section.Group && tool == 0
     val closeManagement = inChat && groupOpen && managingGroup
-    BackHandler(enabled = closeManagement || tool > 0 || section != Section.Group) {
+    BackHandler(enabled = tour == null && (profileOpen || closeManagement || tool > 0 || section != Section.Group)) {
         when {
+            profileOpen -> profileOpen = false
             closeManagement -> managingGroup = false
             tool > 0 -> tool = 0
             else -> section = Section.Group
@@ -98,10 +108,32 @@ internal fun VayloApp(connections: Connections) {
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            if (tour) {
-                Tour {
-                    prefs.edit().putBoolean("tourSeen", true).apply()
-                    tour = false
+            val activeTour = tour
+            if (activeTour != null) {
+                Tour(setupOnly = activeTour == TourMode.Setup) {
+                    prefs.edit().putBoolean("tourSeen", true).putBoolean("setupSeen", true).apply()
+                    tour = null
+                }
+                return@Box
+            }
+            if (profileOpen) {
+                holder.SaveableStateProvider("profile") {
+                    ProfileScreen(
+                        name = profileName,
+                        saveName = {
+                            prefs.edit().putString("profileName", it).apply()
+                            profileName = it
+                        },
+                        photo = profilePhoto,
+                        book = book,
+                        save = save,
+                        close = { profileOpen = false },
+                        openGarage = {
+                            if (section == Section.Garage) tool = 0 else section = Section.Garage
+                            profileOpen = false
+                        },
+                        openSetup = { tour = TourMode.Setup },
+                    )
                 }
                 return@Box
             }
@@ -129,6 +161,7 @@ internal fun VayloApp(connections: Connections) {
                     ConnectionBadge(status, hadConnection, voice.phase.active && !voice.micMuted) {
                         section = Section.Session
                     }
+                    ProfileButton(profilePhoto.image) { profileOpen = true }
                 },
             ) { frame ->
                 holder.SaveableStateProvider(section.name + "/" + tool) {
@@ -196,7 +229,7 @@ internal fun VayloApp(connections: Connections) {
                                         managingGroup = false
                                         section = Section.Group
                                     },
-                                    replay = { tour = true },
+                                    replay = { tour = TourMode.Full },
                                 )
                             }
                         }
@@ -206,6 +239,8 @@ internal fun VayloApp(connections: Connections) {
         }
     }
 }
+
+private enum class TourMode { Full, Setup }
 
 private enum class GroupMode { Invite, ManualMesh, Direct }
 

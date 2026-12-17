@@ -14,6 +14,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.vaylo.app.RideBook
@@ -41,7 +42,11 @@ internal fun Delete(label: String, remove: () -> Unit) {
 }
 
 @Composable
-internal fun Field(label: String, value: String, max: Int = 50, update: (String) -> Unit) {
+internal fun Field(
+    label: String, value: String, max: Int = 50,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    update: (String) -> Unit,
+) {
     val palette = MaterialTheme.colorScheme
     OutlinedTextField(value, { if (it.length <= max) update(it) }, Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
@@ -50,7 +55,7 @@ internal fun Field(label: String, value: String, max: Int = 50, update: (String)
             focusedContainerColor = palette.surfaceContainer,
         ),
         shape = MaterialTheme.shapes.small,
-        label = { Text(label) }, singleLine = true)
+        label = { Text(label) }, singleLine = true, keyboardOptions = keyboardOptions)
 }
 
 @Composable

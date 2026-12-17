@@ -18,13 +18,14 @@ import com.vaylo.app.ui.theme.VayloTheme
 
 class MainActivity : ComponentActivity() {
     private val connections by viewModels<Connections>()
+    private val profilePhoto by viewModels<ProfilePhoto>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             VayloTheme {
-                VayloApp(connections)
+                VayloApp(connections, profilePhoto)
             }
         }
     }

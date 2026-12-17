@@ -1,10 +1,12 @@
 package com.vaylo.app.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import com.vaylo.app.RideBook
 import com.vaylo.app.ServiceEntry
 import com.vaylo.app.Vehicle
@@ -13,22 +15,15 @@ import java.time.LocalDate
 @Composable
 internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
     var adding by rememberSaveable { mutableStateOf(book.garage.isEmpty()) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var km by rememberSaveable { mutableStateOf("") }
     if (!adding) {
         PrimaryAction(onClick = { adding = true }) { Text("Añadir vehículo") }
     } else {
         Panel("Nuevo vehículo") {
             if (book.garage.isEmpty()) Hint("Añade tu moto para guardar el kilometraje y sus revisiones.")
-            Field("Marca y modelo", name) { name = it }
-            Distance("Kilometraje actual", km) { km = it }
-            PrimaryAction(enabled = name.isNotBlank() && km.isNotEmpty(), onClick = {
-                save(book.save(Vehicle(name.trim(), km.toInt())))
-                name = ""
-                km = ""
-                adding = false
-            }) { Text("Añadir al garaje") }
-            if (book.garage.isNotEmpty()) TextButton(onClick = { adding = false }) { Text("Cancelar") }
+            VehicleForm(
+                add = { vehicle -> save(book.save(vehicle)); adding = false },
+                cancel = if (book.garage.isNotEmpty()) ({ adding = false }) else null,
+            )
         }
     }
     book.garage.forEach { bike ->
@@ -76,8 +71,21 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
 }
 
 @Composable
+internal fun VehicleForm(add: (Vehicle) -> Unit, cancel: (() -> Unit)?) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var km by rememberSaveable { mutableStateOf("") }
+    val distance = km.toIntOrNull()
+    Field("Marca y modelo", name) { name = it }
+    Distance("Kilometraje actual", km) { km = it }
+    PrimaryAction(enabled = name.isNotBlank() && distance != null, onClick = {
+        distance?.let { add(Vehicle(name.trim(), it)) }
+    }) { Text("Añadir al garaje") }
+    if (cancel != null) TextButton(onClick = cancel) { Text("Cancelar") }
+}
+
+@Composable
 private fun Distance(label: String, value: String, update: (String) -> Unit) {
-    Field(label, value, 8) { if (it.all { c -> c in '0'..'9' }) update(it) }
+    Field(label, value, 8, KeyboardOptions(keyboardType = KeyboardType.Number)) { if (it.all { c -> c in '0'..'9' }) update(it) }
 }
 
 @Composable

@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.3.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.4.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
-  <em>Versión de prueba 0.3.0 · Android 13 o posterior</em>
+  <em>Versión de prueba 0.4.0 · Android 13 o posterior</em>
 </p>
 
 Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
@@ -33,6 +33,10 @@ Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las 
 <p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
 La barra inferior reúne **Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas la navegación pasa al lateral. La app sigue el modo claro u oscuro de Android.
+
+Toca el avatar de la cabecera para abrir **Perfil**. Allí puedes elegir la foto, añadir vehículos al mismo garaje y registrar cada salida en moto con su distancia opcional. El perfil muestra cuántas salidas has registrado, los kilómetros que has anotado y las rutas guardadas.
+
+La guía inicial permite solicitar acceso a dispositivos cercanos, micrófono, cámara, notificaciones y ubicación. También abre la solicitud de Android para excluir Vaylo de la optimización de batería. Puedes repasar estos ajustes desde **Perfil → Configurar permisos y batería**.
 
 ## Una salida con Vaylo
 
@@ -109,7 +113,7 @@ En **Grupo → Canales → Bandeja de salida**, escribe el mensaje y pulsa **Dej
 
 ## Pruébala con alguien
 
-1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.3.0/downloads/Vaylo-debug.apk)
+1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.4.0/downloads/Vaylo-debug.apk)
 2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Escanear código QR** y apunta a la invitación. Conceded los permisos de dispositivos cercanos cuando Android los pida.
 3. **Enviad el primer mensaje.** Esperad a que aparezca el compañero conectado. Probad con algo sencillo como *«Nos vemos en el mirador»*.
 

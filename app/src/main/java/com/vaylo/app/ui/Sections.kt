@@ -88,13 +88,14 @@ internal fun RideCover(
 }
 
 @Composable
-internal fun Tour(finish: () -> Unit) {
-    val pages = Section.entries
-    val pager = rememberPagerState { pages.size }
+internal fun Tour(setupOnly: Boolean, finish: () -> Unit) {
+    val pages = if (setupOnly) emptyList() else Section.entries
+    val pageCount = pages.size + 2
+    val pager = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val index = pager.currentPage
     fun move(delta: Int) {
-        scope.launch { pager.animateScrollToPage((index + delta).coerceIn(pages.indices)) }
+        scope.launch { pager.animateScrollToPage((index + delta).coerceIn(0, pageCount - 1)) }
     }
     BackHandler { if (index == 0) finish() else move(-1) }
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().padding(horizontal = 20.dp)) {
@@ -105,23 +106,31 @@ internal fun Tour(finish: () -> Unit) {
             TextButton(onClick = finish) { Text("Saltar") }
         }
         HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 16.dp) { i ->
-            val section = pages[i]
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(16.dp,
+                    if (i < pages.size) Alignment.CenterVertically else Alignment.Top),
             ) {
-                Box(Modifier.graphicsLayer {
-                    val distance = abs(pager.currentPage - i + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
-                    scaleX = 1f - .09f * distance
-                    scaleY = scaleX
-                    alpha = 1f - .55f * distance
-                }) { RideCover(section, section.headline, height = 220.dp) }
-                Text(section.description, style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val section = pages.getOrNull(i)
+                when {
+                    section != null -> {
+                        Box(Modifier.graphicsLayer {
+                            val distance = abs(pager.currentPage - i + pager.currentPageOffsetFraction)
+                                .coerceIn(0f, 1f)
+                            scaleX = 1f - .09f * distance
+                            scaleY = scaleX
+                            alpha = 1f - .55f * distance
+                        }) { RideCover(section, section.headline, height = 220.dp) }
+                        Text(section.description, style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    i == pages.size -> PermissionSetup()
+                    else -> BatterySetup()
+                }
             }
         }
         Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            pages.indices.forEach { page ->
+            (0 until pageCount).forEach { page ->
                 val width by animateDpAsState(if (page == index) 26.dp else 7.dp, label = "Progreso")
                 Box(Modifier.size(width, 7.dp).background(
                     if (page == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
@@ -130,10 +139,12 @@ internal fun Tour(finish: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1} de ${pages.size}", style = MaterialTheme.typography.labelLarge)
+            Text("${index + 1} de $pageCount", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.weight(1f))
             if (index > 0) TextButton(onClick = { move(-1) }) { Text("Atrás") }
-            if (index == pages.lastIndex) PrimaryAction(modifier = Modifier.weight(1f), onClick = finish) { Text("Empezar") }
+            if (index == pageCount - 1) PrimaryAction(modifier = Modifier.weight(1f), onClick = finish) {
+                Text(if (setupOnly) "Listo" else "Empezar")
+            }
             else PrimaryAction(modifier = Modifier.weight(1f), onClick = { move(1) }) { Text("Siguiente") }
         }
     }

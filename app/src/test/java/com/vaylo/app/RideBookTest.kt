@@ -21,6 +21,18 @@ class RideBookTest {
         assertEquals(1, bike.reminders.size)
     }
 
+    @Test fun rideStatsIncludeOptionalDistanceAndReadOlderBooks() {
+        val oldBook = RideBook.decode("""{"trips":[],"garage":[{"id":"bike","name":"Moto","km":500,"history":[]}]}""")
+        assertEquals("Moto", oldBook.garage.single().name)
+        assertTrue(oldBook.motorcycleRides.isEmpty())
+        val first = MotorcycleRide(1L, 42, "Moto")
+        val second = MotorcycleRide(2L, null, null)
+        val loaded = RideBook.decode(oldBook.record(first).record(first).record(second).encode())
+        assertEquals(listOf(second, first), loaded.motorcycleRides)
+        assertEquals(42L, loaded.recordedRideKm)
+        assertEquals(oldBook.garage, loaded.garage)
+    }
+
     @Test fun eitherThresholdActivatesReminder() {
         assertFalse(service.due(999, today))
         assertTrue(service.due(1000, today))

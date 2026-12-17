@@ -46,9 +46,25 @@ internal data class Vehicle(
         .filter { it.nextKm != null || it.nextDate != null }
 }
 
+internal data class MotorcycleRide(
+    val recordedAt: Long,
+    val distanceKm: Int?,
+    val vehicleName: String?,
+    val id: String = UUID.randomUUID().toString(),
+)
+
 private fun <T> JSONArray.readItems(read: (JSONObject) -> T) = List(length()) { read(getJSONObject(it)) }
 
-internal data class RideBook(val trips: List<Trip> = emptyList(), val garage: List<Vehicle> = emptyList()) {
+internal data class RideBook(
+    val trips: List<Trip> = emptyList(),
+    val garage: List<Vehicle> = emptyList(),
+    val motorcycleRides: List<MotorcycleRide> = emptyList(),
+) {
+    val recordedRideKm get() = motorcycleRides.sumOf { it.distanceKm?.toLong() ?: 0L }
+
+    fun record(ride: MotorcycleRide) =
+        copy(motorcycleRides = listOf(ride) + motorcycleRides.filterNot { it.id == ride.id })
+
     fun save(trip: Trip) = copy(trips = listOf(trip) + trips.filterNot { it.id == trip.id })
     fun save(vehicle: Vehicle) = copy(garage = listOf(vehicle) + garage.filterNot { it.id == vehicle.id })
 
@@ -63,6 +79,10 @@ internal data class RideBook(val trips: List<Trip> = emptyList(), val garage: Li
                     JSONObject().put("task", it.task).put("km", it.km).put("date", it.date.toString())
                         .put("nextKm", it.nextKm).put("nextDate", it.nextDate?.toString())
                 }))
+        }))
+        .put("motorcycleRides", JSONArray(motorcycleRides.map { ride ->
+            JSONObject().put("id", ride.id).put("recordedAt", ride.recordedAt)
+                .put("distanceKm", ride.distanceKm).put("vehicleName", ride.vehicleName)
         })).toString()
 
     companion object {
@@ -82,6 +102,14 @@ internal data class RideBook(val trips: List<Trip> = emptyList(), val garage: Li
                     }
                     Vehicle(item.getString("name"), item.getInt("km"), history, item.getString("id"))
                 },
+                root.optJSONArray("motorcycleRides")?.readItems { item ->
+                    MotorcycleRide(
+                        recordedAt = item.getLong("recordedAt"),
+                        distanceKm = item.optInt("distanceKm", -1).takeIf { it >= 0 },
+                        vehicleName = item.optString("vehicleName", "").takeIf { it.isNotBlank() },
+                        id = item.getString("id"),
+                    )
+                }.orEmpty(),
             )
         }
     }

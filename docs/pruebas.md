@@ -10,6 +10,10 @@ retroceder o saltar. Después de pulsar **Empezar** o **Saltar**, cierra y vuelv
 a abrir la app. Debe aparecer Grupo. Para volver a verla, usa **Sesión →
 Repetir recorrido guiado**. La preferencia queda guardada por instalación.
 
+En los dos últimos pasos puedes conceder cada permiso y solicitar la exención
+de batería. Vuelve a Vaylo tras confirmar y comprueba que aparece **Exención
+activa**. Puedes revisar estos pasos en **Perfil → Configurar permisos y batería**.
+
 1. **Grupo**. Conecta los teléfonos por QR o código como se explica arriba.
    Pulsa **Volver al chat** después de gestionar la conexión. Cambia de
    pestaña y comprueba que se conserva el enlace. El historial
@@ -36,6 +40,11 @@ Repetir recorrido guiado**. La preferencia queda guardada por instalación.
    permiso. Las coordenadas viajan como texto visible para el grupo. Cierra
    la sesión para desconectar y limpiar los mensajes de este móvil. Los
    demás pueden conservar sus copias. Vaylo no llama a emergencias.
+
+6. **Perfil**. Toca el avatar, elige una foto y registra una salida con los
+   kilómetros recorridos. Al volver a abrir la app, comprueba la foto, el
+   contador y la distancia registrada. Añade un vehículo desde Perfil y
+   comprueba que aparece en Garaje.
 
 ## Pruebas de conexión local
 
