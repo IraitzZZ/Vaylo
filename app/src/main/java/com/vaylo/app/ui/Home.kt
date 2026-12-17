@@ -68,12 +68,12 @@ internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, name: Stri
             Text(nav.destination?.title ?: "Viaje libre  ·  " + (if (nav.voice) "Voz activada" else "Sin voz"),
                 style = type.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             PrimaryAction({
-                if (nav.destination == null || (nav.route != null && nav.settings.engine == "Vaylo")) nav.start()
+                if (nav.destination == null || nav.route != null) nav.start()
                 select(Section.Map)
             }) {
                 Icon(painterResource(R.drawable.ic_drive), null)
                 Spacer(Modifier.width(10.dp))
-                Text(if (nav.destination != null && (nav.route == null || nav.settings.engine == "OsmAnd")) "Preparar ruta" else "Modo conducción")
+                Text(if (nav.destination != null && nav.route == null) "Preparar ruta" else "Modo conducción")
             }
         }
     }

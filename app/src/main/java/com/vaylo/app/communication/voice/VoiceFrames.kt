@@ -9,6 +9,7 @@ internal const val VOICE_RATE = 8_000
 internal const val VOICE_SAMPLES = 320
 internal const val MAX_VOICE_HOPS = 4
 private const val VOICE_VERSION: Byte = 0x61
+private const val PRESENCE_VERSION: Byte = 0x62
 private const val HEADER_BYTES = 54
 
 internal fun voiceRoom(code: String): UUID {
@@ -26,19 +27,33 @@ internal data class VoiceFrame(
     val sequence: Int,
     val hopsLeft: Int,
     val samples: ByteArray,
+    val presenceMuted: Boolean? = null,
 ) {
-    fun encode(): ByteArray = ByteBuffer.allocate(HEADER_BYTES + VOICE_SAMPLES)
-        .put(VOICE_VERSION)
-        .putLong(room.mostSignificantBits).putLong(room.leastSignificantBits)
-        .putLong(stream.participant.mostSignificantBits).putLong(stream.participant.leastSignificantBits)
-        .putLong(stream.flow.mostSignificantBits).putLong(stream.flow.leastSignificantBits)
-        .putInt(sequence).put(hopsLeft.toByte()).put(samples).array()
+    fun encode(): ByteArray {
+        val muted = presenceMuted
+        val buffer = ByteBuffer.allocate(HEADER_BYTES + if (muted == null) VOICE_SAMPLES else 1)
+            .put(if (muted == null) VOICE_VERSION else PRESENCE_VERSION)
+            .putLong(room.mostSignificantBits).putLong(room.leastSignificantBits)
+            .putLong(stream.participant.mostSignificantBits).putLong(stream.participant.leastSignificantBits)
+            .putLong(stream.flow.mostSignificantBits).putLong(stream.flow.leastSignificantBits)
+            .putInt(sequence).put(hopsLeft.toByte())
+        if (muted == null) buffer.put(samples) else buffer.put(if (muted) 1.toByte() else 0.toByte())
+        return buffer.array()
+    }
 
     companion object {
-        fun isVoice(bytes: ByteArray) = bytes.firstOrNull() == VOICE_VERSION
+        fun isVoice(bytes: ByteArray) = when (bytes.firstOrNull()) {
+            VOICE_VERSION, PRESENCE_VERSION -> true
+            else -> false
+        }
 
         fun decode(bytes: ByteArray): VoiceFrame? {
-            if (bytes.size != HEADER_BYTES + VOICE_SAMPLES || !isVoice(bytes)) return null
+            val payloadSize = when (bytes.firstOrNull()) {
+                VOICE_VERSION -> VOICE_SAMPLES
+                PRESENCE_VERSION -> 1
+                else -> return null
+            }
+            if (bytes.size != HEADER_BYTES + payloadSize) return null
             val input = ByteBuffer.wrap(bytes)
             input.get()
             val room = UUID(input.long, input.long)
@@ -46,8 +61,44 @@ internal data class VoiceFrame(
             val sequence = input.int
             val hops = input.get().toInt()
             if (sequence < 0 || hops !in 0 until MAX_VOICE_HOPS) return null
+            if (payloadSize == 1) {
+                val muted = input.get().toInt()
+                if (muted !in 0..1) return null
+                return VoiceFrame(room, stream, sequence, hops, ByteArray(0), presenceMuted = muted == 1)
+            }
             return VoiceFrame(room, stream, sequence, hops, ByteArray(VOICE_SAMPLES).also { input.get(it) })
         }
+    }
+}
+
+internal data class VoiceMember(val participant: UUID, val micMuted: Boolean)
+
+internal class VoicePresence(private val room: UUID, private val local: UUID) {
+    private data class Seen(val sequence: Int, val muted: Boolean, val timestamp: Long)
+    private val streams = mutableMapOf<VoiceStream, Seen>()
+
+    fun accept(frame: VoiceFrame, now: Long): Boolean {
+        val muted = frame.presenceMuted ?: return false
+        if (frame.room != room || frame.stream.participant == local) return false
+        expire(now)
+        val previous = streams[frame.stream]
+        if (previous == null && streams.size >= 32 || previous != null && previous.sequence >= frame.sequence) {
+            return false
+        }
+        streams[frame.stream] = Seen(frame.sequence, muted, now)
+        return true
+    }
+
+    fun members(now: Long): List<VoiceMember> {
+        expire(now)
+        return streams.entries.sortedByDescending { it.value.timestamp }
+            .distinctBy { it.key.participant }
+            .map { VoiceMember(it.key.participant, it.value.muted) }
+            .sortedBy { it.participant }
+    }
+
+    private fun expire(now: Long) {
+        streams.entries.removeAll { now - it.value.timestamp >= 7_000 }
     }
 }
 

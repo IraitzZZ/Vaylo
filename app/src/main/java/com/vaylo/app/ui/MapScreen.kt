@@ -2,7 +2,6 @@ package com.vaylo.app.ui
 
 import android.Manifest
 import android.content.Intent
-import android.content.Context
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -149,15 +148,6 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
                         Spacer(Modifier.width(10.dp))
                         Text("Revisar indicaciones")
                     }
-                    SecondaryAction({
-                        val prepared = ProjectedLocationService.prepare(context)
-                        Toast.makeText(context, if (prepared) "Abre Vaylo en Android Auto e inicia la ruta"
-                            else "Android no pudo preparar el GPS", Toast.LENGTH_LONG).show()
-                    }, enabled = signal == Signal.Active) {
-                        Icon(painterResource(R.drawable.ic_car), null)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Preparar Android Auto")
-                    }
                 }
                 if (nav.guide?.offRoute == true) Hint("Estás fuera de la ruta calculada.")
                 nav.problem?.let { Text(it, color = colors.error) }
@@ -165,21 +155,23 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
                 SecondaryAction({ nav.calculate() }, enabled = nav.fix != null && !nav.loading) {
                     Text(if (route == null) "Calcular con Vaylo" else "Recalcular con Vaylo")
                 }
-                if (nav.settings.engine != "OsmAnd") {
-                    TextButton({ openOsmAnd(context, place, nav.mode) }) { Text("Navegar con OsmAnd") }
-                }
             }
-            if (place != null && nav.settings.engine == "OsmAnd") {
-                PrimaryAction({ openOsmAnd(context, place, nav.mode) }) { Text("Navegar con OsmAnd") }
-                if (route != null) SecondaryAction(nav::start) { Text("Iniciar ruta en Vaylo") }
-            } else {
-                PrimaryAction(nav::start, enabled = !nav.loading && (place == null || route != null)) {
-                    Icon(painterResource(R.drawable.ic_drive), null)
+            PrimaryAction(nav::start, enabled = !nav.loading && (place == null || route != null)) {
+                Icon(painterResource(R.drawable.ic_drive), null)
+                Spacer(Modifier.width(10.dp))
+                Text(if (route != null) "Iniciar navegación" else "Modo conducción")
+            }
+            if (route != null) {
+                SecondaryAction({
+                    val prepared = ProjectedLocationService.prepare(context)
+                    Toast.makeText(context, if (prepared) "Abre Vaylo en Android Auto e inicia la ruta"
+                        else "Android no pudo preparar el GPS", Toast.LENGTH_LONG).show()
+                }, enabled = signal == Signal.Active) {
+                    Icon(painterResource(R.drawable.ic_car), null)
                     Spacer(Modifier.width(10.dp))
-                    Text(if (route != null) "Iniciar navegación" else "Modo conducción")
+                    Text("Usar pantalla del coche")
                 }
             }
-
         }
     }
     BoxWithConstraints(modifier) {
@@ -300,23 +292,4 @@ internal fun DriveSettings(nav: Navigator, close: () -> Unit) {
             Hint("Configura el viaje en parado. La guía necesita GPS preciso y Vaylo en pantalla. El mapa y las rutas nuevas necesitan internet.")
         }
     }, confirmButton = { TextButton(close) { Text("Listo") } })
-}
-
-internal fun openOsmAnd(context: Context, place: Place, mode: String) {
-    val profile = if (mode == "Moto") "motorcycle" else "car"
-    val uri = Uri.Builder().scheme("osmand.api").authority("navigate")
-        .appendQueryParameter("dest_lat", place.point.lat.toString())
-        .appendQueryParameter("dest_lon", place.point.lon.toString())
-        .appendQueryParameter("dest_name", place.title)
-        .appendQueryParameter("profile", profile)
-        .build()
-    for (app in listOf("net.osmand", "net.osmand.plus")) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(app))
-            return
-        } catch (_: android.content.ActivityNotFoundException) {
-            continue
-        }
-    }
-    Toast.makeText(context, "Instala OsmAnd y descarga el mapa de tu zona", Toast.LENGTH_LONG).show()
 }

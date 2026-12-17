@@ -1,9 +1,12 @@
 package com.vaylo.app
 
 import android.app.Application
+import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -13,6 +16,9 @@ import com.vaylo.app.communication.voice.VoiceGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.vaylo.app.ui.VayloApp
 import com.vaylo.app.ui.Navigator
 import com.vaylo.app.ui.theme.VayloTheme
@@ -26,9 +32,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            LaunchedEffect(navigator.driving) {
+                if (!isInMultiWindowMode) {
+                    requestedOrientation = if (navigator.driving) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+                updateDrivingWindow()
+            }
             VayloTheme(appearance = navigator.settings.appearance) {
                 VayloApp(connections, profilePhoto, navigator)
             }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && navigator.driving) updateDrivingWindow()
+    }
+
+    private fun updateDrivingWindow() {
+        val bars = WindowInsetsCompat.Type.systemBars()
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (navigator.driving) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(bars)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            controller.show(bars)
         }
     }
 }

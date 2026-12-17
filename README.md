@@ -32,22 +32,22 @@ Vaylo es una app para **viajar en moto, coche o furgoneta**. Guarda el recorrido
 
 <p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
-En **Inicio**, toca el menú de arriba a la izquierda para abrir **Navegador, Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas el menú lateral permanece abierto. En **Ajustes** puedes elegir tema, navegador, vehículo, voz y aviso de velocidad.
+En **Inicio**, toca el menú de arriba a la izquierda para abrir **Navegador, Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas el menú lateral permanece abierto. En **Ajustes** puedes elegir tema, vehículo, voz y aviso de velocidad.
 
 ### Navegación GPS y modo conducción
 
 1. En **Inicio** toca el selector de vehículo para cambiar de moto a coche o furgoneta, configurar el aviso personal de velocidad y activar la voz. Repasa la lista de comprobaciones antes de salir.
-2. En **Navegador** permite la ubicación precisa. Busca una dirección o coordenadas, o mantén pulsado el mapa. Pulsa **Calcular con Vaylo** y **Revisar indicaciones**. Selecciona **OsmAnd** en Ajustes o toca **Navegar con OsmAnd** para usar su motor en OsmAnd. Para navegar sin conexión, instala OsmAnd y descarga allí los mapas.
-3. Pulsa **Iniciar navegación** o usa **Modo conducción** desde Inicio para un viaje libre. La pantalla del móvil muestra la velocidad GPS, los próximos giros, la llegada estimada y los avisos recientes del grupo. Usa la X para terminar y guardar el resumen en Perfil.
+2. En **Navegador** permite la ubicación precisa. Busca una dirección o coordenadas, o mantén pulsado el mapa de OpenStreetMap. Pulsa **Calcular con Vaylo** y **Revisar indicaciones**.
+3. Pulsa **Iniciar navegación** o usa **Modo conducción** desde Inicio para un viaje libre. El móvil abre el mapa a pantalla completa en horizontal, con los próximos giros, la llegada estimada y la velocidad GPS. El panel **Grupo de voz** muestra los alias y el estado del micrófono de quienes tienen esta versión y están en tu canal. Toca el panel para gestionar el canal o usa el botón del micrófono para silenciarte. Usa la X para terminar y guardar el resumen en Perfil.
 4. En el mapa, el botón **P** guarda la posición de aparcamiento por tipo de vehículo en el teléfono. Toca el buscador para recuperarla o borrarla.
 
-Desliza horizontalmente en el teléfono para pasar de **Ruta** a **Deportivo**, **Seguimiento** y tus cuadros guardados. Crea y ordena hasta seis indicadores por cuadro en **Ajustes → Mis cuadros**. En **Seguimiento** puedes ver el trazado de la salida y las posiciones recientes compartidas por el grupo.
+En el modo conducción, abre **Cuadros** para cambiar entre **Ruta**, **Deportivo**, **Seguimiento** y tus cuadros guardados. Crea y ordena hasta seis indicadores por cuadro en **Ajustes → Mis cuadros**. En **Seguimiento** puedes ver el trazado de la salida y las posiciones recientes compartidas por el grupo.
 
 En el Navegador, **Compartir posición con el grupo** envía tus coordenadas cada 30 segundos mientras la app está visible, si el grupo sigue conectado y hay GPS. Puedes apagarlo desde el mismo botón. Los miembros del grupo pueden recibir y retransmitir esas coordenadas.
 
 ### Android Auto
 
-Con el coche estacionado, calcula una ruta en Vaylo y toca **Preparar Android Auto**. Abre Vaylo en el coche e inicia la ruta. La plantilla de navegación muestra el mapa, el siguiente giro y la llegada estimada. Los cuadros personalizados se ven en el teléfono. Esta compilación está destinada a pruebas en Desktop Head Unit. La disponibilidad en vehículos de uso normal depende de la distribución y revisión de Android Auto.
+Con el coche estacionado, calcula una ruta en Vaylo y toca **Usar pantalla del coche**. Abre Vaylo en el coche e inicia la ruta. La plantilla de navegación muestra el mapa, el siguiente giro y la llegada estimada. Los cuadros personalizados se ven en el teléfono. Esta compilación está destinada a pruebas en Desktop Head Unit. La disponibilidad en vehículos de uso normal depende de la distribución y revisión de Android Auto.
 
 Configura el móvil en parado y respeta las señales. La guía es experimental. Todos los modos usan el perfil de coche de OSRM, sin adaptar las restricciones de la ruta a dimensiones o tipo de vehículo. El aviso de velocidad depende del valor que elijas. La voz depende del motor de síntesis de Android. Si sales de la ruta, detente en un lugar seguro antes de recalcular.
 

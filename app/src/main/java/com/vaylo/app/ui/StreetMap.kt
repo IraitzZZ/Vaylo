@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -13,8 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.vaylo.app.R
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -54,7 +60,8 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
         maxZoomLevel = 19.0
         controller.setZoom(5.5)
         controller.setCenter(GeoPoint(40.4, -3.7))
-        path.outlinePaint.color = Color.rgb(209, 15, 54)
+        path.outlinePaint.color = if (interactive && nav.driving) Color.rgb(112, 237, 199)
+            else Color.rgb(209, 15, 54)
         path.outlinePaint.strokeWidth = 6 * density
         pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         pin.setOnMarkerClickListener { _, _ -> true }
@@ -79,7 +86,7 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_MOVE && !nav.driving) nav.following = false
+        if (interactive && event.actionMasked == MotionEvent.ACTION_MOVE) nav.following = false
         return super.dispatchTouchEvent(event)
     }
 
@@ -148,14 +155,16 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
 
 @Composable
 internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean,
-                       showTrack: Boolean = false, peers: List<Place> = emptyList(), controls: @Composable BoxScope.() -> Unit) {
+                       showTrack: Boolean = false, peers: List<Place> = emptyList(),
+                       zoomButtons: Boolean = false, controls: @Composable BoxScope.() -> Unit) {
     val context = LocalContext.current.applicationContext
     val uri = LocalUriHandler.current
+    var zoomView by remember { mutableStateOf<StreetView?>(null) }
     Box(modifier) {
         AndroidView(
             factory = { activity ->
                 configureStreetMap(context)
-                StreetView(activity, nav)
+                StreetView(activity, nav).also { if (zoomButtons) zoomView = it }
             },
             modifier = Modifier.fillMaxSize(),
             onRelease = { it.onDetach() },
@@ -166,6 +175,17 @@ internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean,
             color = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
             Text("© OpenStreetMap · OSRM", Modifier.padding(6.dp, 3.dp),
                 style = MaterialTheme.typography.labelSmall)
+        }
+        if (zoomButtons) {
+            Column(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 64.dp)) {
+                FilledTonalIconButton({ zoomView?.controller?.zoomIn() }, Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_plus), "Acercar mapa")
+                }
+                FilledTonalIconButton({ zoomView?.controller?.zoomOut() }, Modifier.size(48.dp)) {
+                    Text("−", style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { contentDescription = "Alejar mapa" })
+                }
+            }
         }
         controls()
     }

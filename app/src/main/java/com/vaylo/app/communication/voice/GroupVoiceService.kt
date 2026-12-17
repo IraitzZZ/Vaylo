@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import com.vaylo.app.MainActivity
 import com.vaylo.app.R
 import com.vaylo.app.communication.mesh.ClusterSession
@@ -32,6 +33,7 @@ internal data class GroupVoiceState(
     val micMuted: Boolean = false,
     val deafened: Boolean = false,
     val route: VoiceRoute = VoiceRoute(null, null),
+    val members: List<VoiceMember> = emptyList(),
 )
 
 // The foreground service and the screen use the same local mesh. The service
@@ -104,6 +106,7 @@ class GroupVoiceService : Service() {
     private var engine: VoiceAudio? = null
     private var cleaned = false
     private var ownsMesh = false
+    private var sendPresence: (() -> Unit)? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -148,6 +151,25 @@ class GroupVoiceService : Service() {
     private fun open(room: UUID, participant: UUID) {
         val stream = VoiceStream(participant, UUID.randomUUID())
         val relay = VoiceRelay(room, participant)
+        val presence = VoicePresence(room, participant)
+        var presenceSequence = 0
+        fun publishMembers(now: Long) {
+            group.publish(group.voiceState.value.copy(members = presence.members(now)))
+        }
+        sendPresence = {
+            val state = group.voiceState.value
+            group.mesh.sendVoice(VoiceFrame(
+                room, stream, presenceSequence++, MAX_VOICE_HOPS - 1, ByteArray(0),
+                presenceMuted = state.micMuted,
+            ))
+        }
+        val heartbeat = object : Runnable {
+            override fun run() {
+                sendPresence?.invoke()
+                publishMembers(SystemClock.elapsedRealtime())
+                main.postDelayed(this, 2_000)
+            }
+        }
         var sequence = 0
         val dispatch = Runnable {
             val frame = capture.getAndSet(null)
@@ -166,12 +188,19 @@ class GroupVoiceService : Service() {
         )
         engine = audio
         group.mesh.voiceReceiver = receive@{ ingress, frame ->
-            if (!relay.accept(frame)) return@receive
-            audio.receive(frame)
+            if (frame.presenceMuted != null) {
+                val now = SystemClock.elapsedRealtime()
+                if (!presence.accept(frame, now)) return@receive
+                publishMembers(now)
+            } else {
+                if (!relay.accept(frame)) return@receive
+                audio.receive(frame)
+            }
             if (frame.hopsLeft > 0) group.mesh.sendVoice(frame.copy(hopsLeft = frame.hopsLeft - 1), ingress)
         }
         audio.start()
         group.publish(group.voiceState.value.copy(phase = VoicePhase.Running))
+        main.post(heartbeat)
     }
 
     internal fun mute(value: Boolean) {
@@ -182,6 +211,7 @@ class GroupVoiceService : Service() {
             group.mesh.cancelLocalVoice()
         }
         group.publish(group.voiceState.value.copy(micMuted = value))
+        sendPresence?.invoke()
     }
 
     internal fun deafen(value: Boolean) {
@@ -213,6 +243,7 @@ class GroupVoiceService : Service() {
         engine?.micMuted = true
         engine?.close()
         engine = null
+        sendPresence = null
         capture.set(null)
         main.removeCallbacksAndMessages(null)
         if (ownsMesh) group.mesh.stop()

@@ -79,9 +79,12 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
         Toast.makeText(context, "Envío iniciado · Entrega sin confirmar", Toast.LENGTH_SHORT).show()
     }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var sharePosition by remember { mutableStateOf(false) }
-    val sessionKey = if (direct) "direct" else mesh.invitation?.code
-    LaunchedEffect(sessionKey) { sharePosition = false }
+    val sessionKey = if (direct) "direct" else mesh.alias.takeIf { it.isNotBlank() }
+    var sharingSession by rememberSaveable { mutableStateOf<String?>(null) }
+    val sharePosition = sessionKey != null && sharingSession == sessionKey
+    LaunchedEffect(sessionKey) {
+        if (sharingSession != sessionKey) sharingSession = null
+    }
     val publishPosition by androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> {
         if (direct) session.send(it) else group.mesh.send(it)
     }
@@ -135,7 +138,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 return@Box
             }
             if (nav.driving) {
-                DriveScreen(nav, messages, book, log, save, sharePosition)
+                DriveScreen(nav, messages, book, log, save, sharePosition, group, voice, mesh.invitation)
                 return@Box
             }
             val navigate: (String) -> Unit = {
@@ -181,7 +184,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 mode = nav.mode,
                 drive = {
                     section = Section.Map
-                    if (nav.destination == null || (nav.route != null && nav.settings.engine == "Vaylo")) {
+                    if (nav.destination == null || nav.route != null) {
                         nav.start()
                     }
                 },
@@ -202,7 +205,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 holder.SaveableStateProvider(section.name + "/" + tool) {
                     if (section == Section.Map) {
                         MapScreen(nav, book, log, frame, messages, ready, sharePosition,
-                            setSharing = { sharePosition = it })
+                            setSharing = { sharingSession = if (it) sessionKey else null })
                     } else if (inChat) {
                         GroupChat(
                             modifier = frame,

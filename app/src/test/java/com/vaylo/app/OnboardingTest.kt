@@ -3,20 +3,28 @@ package com.vaylo.app
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.vaylo.app.communication.mesh.meshAlias
+import com.vaylo.app.communication.voice.GroupVoiceState
+import com.vaylo.app.communication.voice.VoiceGroup
+import com.vaylo.app.communication.voice.VoiceMember
+import com.vaylo.app.communication.voice.VoicePhase
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.UUID
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -88,6 +96,38 @@ class OnboardingTest {
         ui.onNodeWithText("Rutas").performClick()
         ui.onNode(hasText("Planificar") and hasClickAction()).assertIsDisplayed().performClick()
         ui.onNode(hasText("Diario") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w780dp-h360dp-land")
+    fun drivingModeShowsMapAndLiveVoiceRoster() {
+        ui.onNodeWithText("Saltar").performClick()
+        ui.onNodeWithText("Modo conducción").performScrollTo().performClick()
+        ui.onNodeWithText("© OpenStreetMap · OSRM").assertIsDisplayed()
+        ui.onNodeWithText("Canal inactivo").assertIsDisplayed()
+
+        val participant = UUID.randomUUID()
+        ui.runOnIdle {
+            val activity = ui.activity
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activity.requestedOrientation)
+            assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
+            VoiceGroup.get(activity).publish(GroupVoiceState(
+                phase = VoicePhase.Running,
+                members = listOf(VoiceMember(participant, micMuted = true)),
+            ))
+        }
+        ui.onNodeWithText("2 en el canal").assertIsDisplayed()
+        ui.onNodeWithText(meshAlias(participant)).assertIsDisplayed()
+        ui.onNodeWithContentDescription("Micrófono silenciado").assertIsDisplayed()
+        ui.runOnIdle { VoiceGroup.get(ui.activity).publish(GroupVoiceState()) }
+        ui.onNodeWithText(meshAlias(participant)).assertDoesNotExist()
+
+        ui.onNodeWithContentDescription("Finalizar viaje").performClick()
+        ui.onNodeWithText("Salir sin guardar").performClick()
+        ui.runOnIdle {
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, ui.activity.requestedOrientation)
+            assertTrue(ui.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON == 0)
+        }
     }
 
     @Test fun setupRequestsAndroidPermissionsAndChecksBatteryExemption() {

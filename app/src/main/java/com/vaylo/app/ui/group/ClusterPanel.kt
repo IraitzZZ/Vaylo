@@ -144,7 +144,7 @@ internal fun ClusterPanel(advanced: Boolean, onStart: () -> Unit) {
 }
 
 @Composable
-private fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
+internal fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
     val context = LocalContext.current
     val voice by group.voiceState.collectAsState()
     val mesh by group.meshState.collectAsState()

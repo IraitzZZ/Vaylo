@@ -27,8 +27,6 @@ internal class DashboardSettings(context: Context) {
     private val prefs = context.getSharedPreferences("dashboards", Context.MODE_PRIVATE)
     var appearance by mutableStateOf(prefs.getString("appearance", "Sistema") ?: "Sistema")
         private set
-    var engine by mutableStateOf(prefs.getString("engine", "Vaylo") ?: "Vaylo")
-        private set
     var panels by mutableStateOf(read())
         private set
 
@@ -46,11 +44,6 @@ internal class DashboardSettings(context: Context) {
     fun appearance(value: String) {
         appearance = value
         prefs.edit().putString("appearance", value).apply()
-    }
-
-    fun engine(value: String) {
-        engine = value
-        prefs.edit().putString("engine", value).apply()
     }
 
     fun save(panel: Dashboard) {
@@ -81,14 +74,11 @@ internal fun SettingsScreen(nav: Navigator, openSetup: () -> Unit) {
         VehicleOptions(listOf("Sistema", "Claro", "Oscuro"), settings.appearance, settings::appearance)
     }
     Panel("Navegación") {
-        VehicleOptions(listOf("Vaylo", "OsmAnd"), settings.engine, settings::engine)
-        Hint(if (settings.engine == "OsmAnd")
-            "El botón de navegación abre OsmAnd. Descarga allí los mapas de la zona para calcular sin conexión."
-        else "Vaylo calcula rutas en línea con OSRM. La aplicación del coche usa esta ruta.")
+        Hint("Vaylo muestra OpenStreetMap y calcula las rutas en línea con OSRM.")
         SecondaryAction({ setup = true }) { Text("Vehículo, voz y aviso de velocidad") }
     }
     Panel("Mis cuadros") {
-        Hint("Crea cuadros con hasta seis indicadores. En Modo conducción, desliza en horizontal para cambiar de vista.")
+        Hint("Crea cuadros con hasta seis indicadores. En Modo conducción, abre Cuadros para cambiar de vista.")
         settings.panels.forEach { panel ->
             SecondaryAction({ editor = panel.id }) {
                 Text(panel.name + " · " + panel.widgets.size + " indicadores")
