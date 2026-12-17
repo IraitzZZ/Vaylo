@@ -66,19 +66,19 @@ class OnboardingTest {
         ui.onNodeWithText("Guardar").performScrollTo().performClick()
         ui.onNodeWithText("Garaje").performClick()
         ui.onNodeWithText("Nuevo vehículo").assertExists()
-        ui.onNodeWithText("Carretera").performClick()
+        ui.onNodeWithText("Avisos").performClick()
         ui.onNodeWithText("Compartir aviso").assertIsNotEnabled()
         ui.onNodeWithText("Rutas").performClick()
         ui.onNodeWithText("Costa").assertExists()
     }
 
-    @Test fun compactChannelMenuAndBackReturnToVoice() {
+    @Test fun compactNavigationOpensVoiceAndItsTools() {
         ui.onNodeWithText("Saltar").performClick()
-        ui.onNode(hasText("Grupo") and hasText("Sin grupo") and hasClickAction()).performScrollTo().performClick()
-        ui.onNodeWithText("Voz de ruta").assertIsDisplayed()
-        ui.onNodeWithText("Unirse al canal de voz").assertIsNotEnabled()
-        ui.onNodeWithText("Canales").performClick()
-        ui.onNodeWithText("Bandeja de salida").performClick()
+        ui.onNodeWithText("Voz").performClick()
+        ui.onNodeWithText("Voz de ruta").assertIsDisplayed().performClick()
+        ui.onNodeWithText("Crear grupo o usar una invitación").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Volver al grupo").performClick()
+        ui.onNodeWithText("Pendientes").performClick()
         ui.onNodeWithText("Mensajes diferidos").assertIsDisplayed()
 
         ui.activityRule.scenario.recreate()
@@ -91,9 +91,10 @@ class OnboardingTest {
     @Config(qualifiers = "w1000dp-h640dp-land")
     fun wideLayoutKeepsToolsVisibleWhileBrowsing() {
         ui.onNodeWithText("Saltar").performClick()
+        ui.onNode(hasText("Grupo", substring = false) and hasText("Sin grupo", substring = false) and hasClickAction()).performClick()
         ui.onNode(hasText("Compañeros") and hasClickAction()).assertIsDisplayed().performClick()
         ui.onNodeWithText("Posición en la ruta").assertIsDisplayed()
-        ui.onNode(hasText("Bandeja de salida") and hasClickAction()).assertIsDisplayed()
+        ui.onNode(hasText("Pendientes") and hasClickAction()).assertIsDisplayed()
 
         ui.onNodeWithText("Rutas").performClick()
         ui.onNode(hasText("Planificar") and hasClickAction()).assertIsDisplayed().performClick()

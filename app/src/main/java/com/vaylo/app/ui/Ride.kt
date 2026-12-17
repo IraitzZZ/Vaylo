@@ -23,7 +23,7 @@ import java.util.Locale
 internal val roadHazards = listOf("Gravilla", "Obstáculo", "Obras", "Bache", "Niebla", "Lluvia", "Viento", "Corte")
 
 @Composable
-internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) -> Unit) {
+internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) -> Unit, openGroup: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -40,7 +40,32 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
             (direction.isBlank() || fields.size < 4 || (fields[3] == "Ambos sentidos" || fields[3].contains(direction.trim(), true))) &&
                 (segment.isBlank() || fields.getOrNull(2)?.contains(segment.trim(), true) == true)
         }.asReversed()
-    if (!ready) Hint("Conecta un grupo desde Grupo para enviar señales y avisos.")
+    if (!ready) {
+        Hint("Conecta con un grupo para compartir avisos.")
+        SecondaryAction(openGroup) { Text("Abrir grupo") }
+    }
+    Panel("Nuevo aviso") {
+        var type by rememberSaveable { mutableStateOf("Gravilla") }
+        var place by rememberSaveable { mutableStateOf("") }
+        var toward by rememberSaveable { mutableStateOf("") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            roadHazards.forEach {
+                FilterChip(selected = type == it, onClick = { type = it }, label = { Text(it) })
+            }
+        }
+        Field("Tramo o lugar aproximado", place, 55) { place = it }
+        Field("Sentido (opcional)", toward, 35) { toward = it }
+        PrimaryAction(enabled = ready && place.isNotBlank(), onClick = {
+            send("Aviso · $type · ${place.trim()} · ${toward.trim().ifBlank { "Ambos sentidos" }}")
+            place = ""
+        }) { Text("Compartir aviso") }
+    }
+    Panel("Señales rápidas") {
+        Hint("Cada botón envía un mensaje al grupo. Úsalos solo en parado.")
+        listOf("Necesito repostar", "Vamos a parar", "Voy más atrás").forEach {
+            SecondaryAction(enabled = ready, onClick = { send(it) }, modifier = Modifier.fillMaxWidth()) { Text(it) }
+        }
+    }
     var filtering by rememberSaveable { mutableStateOf(false) }
     Panel("Avisos recientes · ${alerts.size}") {
         TextButton(onClick = { filtering = !filtering }) {
@@ -67,28 +92,6 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
                     TextButton(onClick = { hidden = (hidden + alert.id.toString()).takeLast(50) }) { Text("Ocultar") }
                 }
             }
-        }
-    }
-    Panel("Informar al grupo") {
-        var type by rememberSaveable { mutableStateOf("Gravilla") }
-        var place by rememberSaveable { mutableStateOf("") }
-        var toward by rememberSaveable { mutableStateOf("") }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            roadHazards.forEach {
-                FilterChip(selected = type == it, onClick = { type = it }, label = { Text(it) })
-            }
-        }
-        Field("Tramo o lugar aproximado", place, 55) { place = it }
-        Field("Sentido (opcional)", toward, 35) { toward = it }
-        PrimaryAction(enabled = ready && place.isNotBlank(), onClick = {
-            send("Aviso · $type · ${place.trim()} · ${toward.trim().ifBlank { "Ambos sentidos" }}")
-            place = ""
-        }) { Text("Compartir aviso") }
-    }
-    Panel("Señales rápidas") {
-        Hint("Cada botón envía un mensaje al grupo. Úsalos solo en parado.")
-        listOf("Necesito repostar", "Vamos a parar", "Voy más atrás").forEach {
-            SecondaryAction(enabled = ready, onClick = { send(it) }, modifier = Modifier.fillMaxWidth()) { Text(it) }
         }
     }
 }

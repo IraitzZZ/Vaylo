@@ -205,7 +205,7 @@ private fun DriveMap(
             Column(Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = 270.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (guide != null || route != null) {
-                    Surface(color = Color(0xFF17483E), contentColor = Color.White, shape = MaterialTheme.shapes.large) {
+                    Surface(color = asphalt, contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             val title = when {
                                 guide == null -> "Situando en ruta…"
@@ -213,7 +213,8 @@ private fun DriveMap(
                                 guide.offRoute -> "Fuera de ruta"
                                 else -> "${guide.turn.arrow}  ${meters(guide.next)}"
                             }
-                            Text(title, color = mint, style = MaterialTheme.typography.titleLarge)
+                            Text(title, color = if (guide?.offRoute == true) coral else mint,
+                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
                             if (guide?.offRoute == true) {
                                 TextButton(nav::calculate, enabled = !nav.loading,
                                     colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
@@ -235,22 +236,23 @@ private fun DriveMap(
             }
             Surface(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 28.dp),
                 color = asphalt, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(nav.speed?.toString() ?: "—", color = if (speeding) coral else Color.White,
-                            fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 34.sp)
+                            fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"))
                         Text("km/h", color = muted, style = MaterialTheme.typography.labelMedium)
                     }
                     Column {
                         val arrival = guide?.takeUnless { it.offRoute || it.arrived }
                         Text(arrival?.let { durationLabel(it.seconds) } ?: durationLabel(elapsed),
-                            color = mint, style = MaterialTheme.typography.titleMedium)
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
                         Text(if (arrival == null) meters(nav.distance) + " recorridos"
                             else meters(arrival.left) + " · " + timeFormat.format(
                                 Instant.ofEpochMilli(now + arrival.seconds * 1000L).atZone(ZoneId.systemDefault())),
-                            color = muted, style = MaterialTheme.typography.labelLarge)
+                            color = muted, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
                     }
                 }
             }

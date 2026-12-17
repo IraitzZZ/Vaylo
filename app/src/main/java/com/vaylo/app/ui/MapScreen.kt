@@ -131,35 +131,37 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
                     Icon(painterResource(R.drawable.ic_close), "Quitar destino")
                 }
             }
+            if (!online) Hint("Sin internet. El GPS sigue disponible. El mapa puede estar incompleto.")
+            nav.problem?.let { Text(it, color = colors.error) }
+            if (nav.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (place != null && route == null) {
+                PrimaryAction(nav::calculate, enabled = nav.fix != null && !nav.loading) {
+                    Text(if (nav.loading) "Calculando ruta…" else "Calcular ruta")
+                }
+                if (nav.fix == null) Hint("Activa la ubicación para calcular desde donde estás.")
+                Hint("Vaylo envía tu posición y el destino a OSRM para calcular una ruta de coche.")
+            } else {
+                PrimaryAction(nav::start, enabled = !nav.loading) {
+                    Icon(painterResource(R.drawable.ic_drive), null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (route != null) "Iniciar navegación" else "Conducir sin destino")
+                }
+            }
+            if (route != null) {
+                if (nav.guide?.offRoute == true) Hint("Estás fuera de la ruta calculada.")
+                SecondaryAction({ steps = true }) { Text("Ver indicaciones") }
+                TextButton(nav::calculate, enabled = nav.fix != null && !nav.loading) {
+                    Text("Recalcular ruta")
+                }
+            } else if (place == null) {
+                Hint("Busca una dirección o mantén pulsado el mapa. P guarda dónde has aparcado.")
+            }
             if (peers.isNotEmpty()) Hint("Posiciones recientes del grupo · " + peers.size)
             if (ready || sharing) {
                 SecondaryAction({ if (sharing) setSharing(false) else confirmSharing = true }) {
                     Text(if (sharing) "Dejar de compartir posición" else "Compartir posición con el grupo")
                 }
                 if (sharing) Hint("Ubicación compartida con el grupo mientras Vaylo esté en pantalla.")
-            }
-            if (!online) Hint("Sin internet. El GPS sigue disponible. El mapa puede estar incompleto.")
-            if (place == null) Hint("Busca una dirección o mantén pulsado el mapa. P guarda dónde has aparcado.")
-            else {
-                if (route == null) Hint("Calcular envía tu posición y destino a OSRM. Ruta de coche para todos los vehículos.")
-                if (route != null) {
-                    SecondaryAction({ steps = true }) {
-                        Icon(painterResource(R.drawable.ic_routes), null)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Revisar indicaciones")
-                    }
-                }
-                if (nav.guide?.offRoute == true) Hint("Estás fuera de la ruta calculada.")
-                nav.problem?.let { Text(it, color = colors.error) }
-                if (nav.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                SecondaryAction({ nav.calculate() }, enabled = nav.fix != null && !nav.loading) {
-                    Text(if (route == null) "Calcular con Vaylo" else "Recalcular con Vaylo")
-                }
-            }
-            PrimaryAction(nav::start, enabled = !nav.loading && (place == null || route != null)) {
-                Icon(painterResource(R.drawable.ic_drive), null)
-                Spacer(Modifier.width(10.dp))
-                Text(if (route != null) "Iniciar navegación" else "Modo conducción")
             }
             if (route != null) {
                 SecondaryAction({

@@ -4,6 +4,8 @@ import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +37,7 @@ import com.vaylo.app.communication.NearbyStatus
 import com.vaylo.app.communication.WifiDirectSession
 import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.Connections
-import com.vaylo.app.ui.group.VoiceControls
+import com.vaylo.app.ui.group.VoiceChannelEntry
 import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
 
@@ -168,14 +170,6 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 }
                 return@Box
             }
-            val detail = when {
-                tool != 0 -> null
-                section == Section.Road -> "Peligros y señales para tu grupo"
-                section == Section.Routes -> "Prepara y guarda tus paradas"
-                section == Section.Garage -> "Vehículos y revisiones"
-                section == Section.Session -> "Conexión, voz y seguridad"
-                else -> null
-            }
             val notice: @Composable () -> Unit = {
                 if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
                 if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
@@ -191,14 +185,15 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 },
                 openProfile = { profileOpen = true },
                 tool = tool,
-                detail = detail,
                 select = { destination ->
                     if (section == destination) tool = 0 else section = destination
                 },
                 selectTool = { tool = it },
                 status = {
-                    ConnectionBadge(status, hadConnection, voice.phase.active && !voice.micMuted) {
-                        section = Section.Session
+                    ConnectionBadge(status, hadConnection, voice.phase.active, voice.micMuted) {
+                        if (voice.phase.active) {
+                            if (section == Section.Group) tool = 0 else section = Section.Group
+                        } else section = Section.Session
                     }
                     ProfileButton(profilePhoto.image) { profileOpen = true }
                 },
@@ -243,25 +238,40 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                             when (section) {
                                 Section.Map -> Unit
                                 Section.Settings -> SettingsScreen(nav) { tour = TourMode.Setup }
-                                Section.Home -> HomeScreen(nav, book, log, profileName, status,
+                                Section.Home -> HomeScreen(nav, book, log, status,
                                     messages, { section = it }, navigate)
                                 Section.Group -> when (tool) {
                                     0 -> {
-                                        VoiceControls(group, mesh.invitation)
                                         var showConnection by rememberSaveable { mutableStateOf(false) }
+                                        var scrollToSetup by remember { mutableStateOf(false) }
+                                        val setup = remember { BringIntoViewRequester() }
+                                        VoiceChannelEntry(group, mesh.invitation) {
+                                            showConnection = true
+                                            scrollToSetup = true
+                                        }
                                         if (groupOpen) {
                                             SecondaryAction({ showConnection = !showConnection }) {
-                                                Text(if (showConnection) "Ocultar conexión e invitación" else "Invitar compañeros y gestionar conexión")
+                                                Text(if (showConnection) "Ocultar invitación" else "Invitar compañeros")
                                             }
                                         }
-                                        if (!groupOpen || showConnection) GroupControls(
-                                            mode = mode,
-                                            change = { mode = it },
-                                            meshActive = mesh.status.active || voice.phase.active,
-                                            nearbyState = nearbyState,
-                                            session = session,
-                                            onStart = { showConnection = true },
-                                        )
+                                        if (!groupOpen || showConnection) {
+                                            Column(Modifier.bringIntoViewRequester(setup)) {
+                                                GroupControls(
+                                                    mode = mode,
+                                                    change = { mode = it },
+                                                    meshActive = mesh.status.active || voice.phase.active,
+                                                    nearbyState = nearbyState,
+                                                    session = session,
+                                                    onStart = { showConnection = true },
+                                                )
+                                            }
+                                            LaunchedEffect(scrollToSetup) {
+                                                if (scrollToSetup) {
+                                                    setup.bringIntoView()
+                                                    scrollToSetup = false
+                                                }
+                                            }
+                                        }
                                     }
                                     2 -> GroupPlans(mesh, book, ready, send)
                                     3 -> Outbox(mesh, log)
@@ -269,7 +279,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                                 }
                                 Section.Road -> when (tool) {
                                     1 -> RoadSensors(ready, send, log)
-                                    else -> Road(messages, ready, send)
+                                    else -> Road(messages, ready, send) { section = Section.Group }
                                 }
                                 Section.Routes -> when (tool) {
                                     1 -> TripPlanning(book, messages, ready, send, group, log)

@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaylo.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.6.2"
+        versionCode = 9
+        versionName = "0.6.4"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 

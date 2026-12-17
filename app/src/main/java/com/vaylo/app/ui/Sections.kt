@@ -34,26 +34,26 @@ internal enum class Section(
     val headline: String, val description: String,
 ) {
     Home("Inicio", R.drawable.ic_home, R.drawable.carretera, "Todo a mano.",
-        "Desde Inicio puedes preparar tu moto o coche y abrir el panel de conducción. Toca el menú de arriba a la izquierda para cambiar de sección."),
-    Map("Navegador", R.drawable.ic_map, R.drawable.rutas, "Elige tu destino.",
+        "Desde Inicio puedes preparar tu moto o coche y abrir el panel de conducción. Usa la barra inferior para abrir el mapa, el grupo de voz y tus rutas."),
+    Map("Mapa", R.drawable.ic_map, R.drawable.rutas, "Elige tu destino.",
         "Busca una dirección o mantén pulsado el mapa. Calcula la ruta con internet y activa el panel en parado. La guía GPS funciona con Vaylo en pantalla."),
     Group("Grupo", R.drawable.ic_group, R.drawable.grupo, "Rodad en grupo.",
         "Empareja el intercomunicador con tu móvil. Crea un grupo, comparte el QR y entra en el canal de voz para hablar durante la ruta."),
-    Road("Carretera", R.drawable.ic_alerts, R.drawable.carretera, "Avisa a tiempo.",
+    Road("Avisos", R.drawable.ic_alerts, R.drawable.carretera, "Avisa a tiempo.",
         "En una parada segura, elige el peligro e indica el tramo. El grupo verá el aviso durante 30 minutos. También puedes pedir una parada o repostaje."),
     Routes("Rutas", R.drawable.ic_routes, R.drawable.rutas, "Acordad las paradas.",
         "Guarda un itinerario para consultarlo sin conexión. Compártelo con el grupo y marca cada parada al llegar."),
     Garage("Garaje", R.drawable.ic_motorcycle, R.drawable.garaje, "Cuida tu vehículo.",
         "Añade tu vehículo y actualiza el kilometraje. Registra el mantenimiento y consulta aquí cuándo toca la próxima revisión."),
     Settings("Ajustes", R.drawable.ic_settings, R.drawable.seguridad, "", ""),
-    Session("Sesión", R.drawable.ic_session, R.drawable.seguridad, "Tú decides qué compartir.",
+    Session("Sesión y ayuda", R.drawable.ic_session, R.drawable.seguridad, "Tú decides qué compartir.",
         "Revisa los enlaces y el micrófono, pide ayuda al grupo o confirma que has llegado. Puedes cerrar la sesión y repetir esta guía aquí."),
 }
 
 internal val Section.tools get() = when (this) {
     Section.Home -> listOf("Inicio")
-    Section.Map -> listOf("Navegador")
-    Section.Group -> listOf("Canal de voz", "Chat del grupo", "Compañeros", "Bandeja de salida", "Mapa de enlaces")
+    Section.Map -> listOf("Mapa")
+    Section.Group -> listOf("Canal de voz", "Chat", "Compañeros", "Pendientes", "Mapa de enlaces")
     Section.Road -> listOf("Avisos", "Sensores y cobertura")
     Section.Routes -> listOf("Itinerarios", "Planificar", "Diario")
     Section.Garage -> listOf("Mantenimiento", "Consumo", "Equipo y perfil", "Diagnóstico")

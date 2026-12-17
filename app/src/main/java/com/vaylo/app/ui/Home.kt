@@ -1,18 +1,13 @@
 package com.vaylo.app.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,7 +20,7 @@ import java.time.LocalDate
 internal fun vehicleIcon(mode: String) = if (mode == "Moto") R.drawable.ic_motorcycle else R.drawable.ic_car
 
 @Composable
-internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, name: String, status: String,
+internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, status: String,
                         messages: List<RideMessage>, select: (Section) -> Unit, search: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
@@ -42,55 +37,11 @@ internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, name: Stri
         }
     }
     val warnings = messages.filter { it.isCurrentAlert(now) }
-    Spacer(Modifier.height(1.dp))
-    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Color.Black)) {
-        Image(painterResource(if (nav.mode == "Moto") R.drawable.carretera else R.drawable.rutas),
-            null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Column(Modifier.fillMaxWidth().heightIn(min = 260.dp)
-            .background(Brush.verticalGradient(listOf(Color(0x70070509), Color(0x24070509), Color(0xFA09080B))))
-            .padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Surface(onClick = { settings = true }, shape = CircleShape,
-                    color = Color(0xD9121015), contentColor = Color.White) {
-                    Row(Modifier.padding(14.dp, 12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(painterResource(vehicleIcon(nav.mode)), null)
-                        Text(nav.mode, style = type.labelLarge)
-                        Icon(painterResource(R.drawable.ic_chevron_down), "Ajustar conducción", Modifier.size(16.dp))
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(if (rides.size == 1) "1 salida" else rides.size.toString() + " salidas", color = Color.White, style = type.labelLarge)
-            }
-            Spacer(Modifier.height(30.dp))
-            Text(if (name.isBlank()) "¿Adónde vamos?" else "Hola, " + name,
-                style = type.headlineMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(nav.destination?.title ?: "Viaje libre  ·  " + (if (nav.voice) "Voz activada" else "Sin voz"),
-                style = type.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            PrimaryAction({
-                if (nav.destination == null || nav.route != null) nav.start()
-                select(Section.Map)
-            }) {
-                Icon(painterResource(R.drawable.ic_drive), null)
-                Spacer(Modifier.width(10.dp))
-                Text(if (nav.destination != null && nav.route == null) "Preparar ruta" else "Modo conducción")
-            }
-        }
-    }
-    Surface(onClick = { search("") }, shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(R.drawable.ic_search), null, tint = colors.primary)
-            Text("Buscar destino", Modifier.weight(1f), style = type.titleMedium)
-            Icon(painterResource(R.drawable.ic_right), null)
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Shortcut(Section.Map, "Mapa GPS", Modifier.weight(1f), select)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Shortcut(Section.Routes, "Preparar itinerario", Modifier.weight(1f), select)
         Shortcut(Section.Group, status, Modifier.weight(1f), select)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Shortcut(Section.Road, if (warnings.size == 1) "1 aviso" else warnings.size.toString() + " avisos", Modifier.weight(1f), select)
         Shortcut(Section.Garage, when {
             due == 1 -> "1 pendiente"
@@ -99,6 +50,68 @@ internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, name: Stri
             book.garage.size == 1 -> "1 vehículo"
             else -> book.garage.size.toString() + " vehículos"
         }, Modifier.weight(1f), select)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainer,
+    ) {
+        Column {
+            Image(
+                painterResource(if (nav.mode == "Moto") R.drawable.carretera else R.drawable.rutas),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(144.dp),
+                contentScale = ContentScale.Crop,
+            )
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton(
+                        onClick = { settings = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        shape = MaterialTheme.shapes.small,
+                    ) {
+                        Icon(painterResource(vehicleIcon(nav.mode)), null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(nav.mode)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(painterResource(R.drawable.ic_chevron_down), "Ajustar conducción", Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(if (rides.size == 1) "1 salida" else "${rides.size} salidas",
+                        color = colors.onSurfaceVariant, style = type.labelLarge)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(nav.destination?.title ?: "Tu próxima ruta", style = type.headlineMedium,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        when {
+                            nav.destination == null -> "Viaje libre"
+                            nav.route == null -> "Destino por preparar"
+                            else -> "Ruta preparada"
+                        } + " · " + if (nav.voice) "Indicaciones con voz" else "Indicaciones sin voz",
+                        style = type.bodyMedium, color = colors.onSurfaceVariant,
+                    )
+                }
+                PrimaryAction({
+                    if (nav.destination == null || nav.route != null) nav.start()
+                    select(Section.Map)
+                }) {
+                    Icon(painterResource(R.drawable.ic_drive), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (nav.destination != null && nav.route == null) "Preparar ruta" else "Modo conducción")
+                }
+                OutlinedButton(
+                    onClick = { search("") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+                ) {
+                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Buscar destino")
+                }
+            }
+        }
     }
     if (warnings.isNotEmpty()) {
         Surface(onClick = { select(Section.Road) }, color = colors.primaryContainer,
@@ -128,18 +141,17 @@ internal fun HomeScreen(nav: Navigator, book: RideBook, log: RideLog, name: Stri
 @Composable
 private fun Shortcut(section: Section, detail: String, modifier: Modifier, select: (Section) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = { select(section) }, modifier = modifier, shape = MaterialTheme.shapes.large,
+    Surface(onClick = { select(section) }, modifier = modifier, shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainer) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.size(38.dp).background(colors.primaryContainer, CircleShape), Alignment.Center) {
-                    Icon(painterResource(section.icon), null, tint = colors.primary, modifier = Modifier.size(21.dp))
-                }
-                Icon(painterResource(R.drawable.ic_right), null, Modifier.size(18.dp), tint = colors.outline)
+        Row(Modifier.padding(12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(section.icon), null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(section.label, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+                Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text(section.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

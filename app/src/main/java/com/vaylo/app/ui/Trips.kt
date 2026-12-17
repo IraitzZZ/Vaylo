@@ -73,7 +73,7 @@ internal fun Routes(
         places = trip?.stops?.joinToString("\n").orEmpty()
     }
     if (edit == null) {
-        Panel(if (book.trips.isEmpty()) "Tu primer itinerario" else "Gestionar itinerarios") {
+        Panel(if (book.trips.isEmpty()) "Planifica una ruta" else "Rutas guardadas") {
             if (book.trips.isEmpty()) Hint("Añade las paradas de tu próxima salida y llévalas en el móvil.")
             PrimaryAction(onClick = { open(null) }) { Text("Nueva ruta") }
             ImportRoute { save(book.save(it)) }

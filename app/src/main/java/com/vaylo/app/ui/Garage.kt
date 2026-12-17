@@ -23,9 +23,12 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit, log: RideLog) {
     var adding by rememberSaveable { mutableStateOf(book.garage.isEmpty()) }
     val today = LocalDate.now()
     val due = book.garage.sumOf { vehicle -> vehicle.reminders.count { it.due(vehicle.km, today) } }
-    RideCover(Section.Garage, "Tu garaje",
-        if (book.garage.isEmpty()) "Añade tu primer vehículo"
-        else "${book.garage.size} en el garaje · $due revisiones pendientes")
+    if (book.garage.isNotEmpty()) {
+        val vehicles = book.garage.size
+        val vehicleLabel = if (vehicles == 1) "1 vehículo" else "$vehicles vehículos"
+        val reminderLabel = if (due == 1) "1 revisión pendiente" else "$due revisiones pendientes"
+        Text("$vehicleLabel · $reminderLabel", style = MaterialTheme.typography.titleMedium)
+    }
     if (!adding) {
         PrimaryAction(onClick = { adding = true }) { Text("Añadir vehículo") }
     } else {
