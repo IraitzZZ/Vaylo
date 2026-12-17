@@ -1,15 +1,17 @@
 package com.vaylo.app.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.vaylo.app.ui.theme.VayloRed
 
 @Composable
 internal fun PrimaryAction(
@@ -28,22 +30,18 @@ private fun Action(
     onClick: () -> Unit, modifier: Modifier, enabled: Boolean, primary: Boolean,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .965f else 1f,
-        spring(dampingRatio = .72f, stiffness = 750f), label = "Pulsación")
-    val palette = MaterialTheme.colorScheme
+    val colors = MaterialTheme.colorScheme
     Button(
-        onClick = onClick, enabled = enabled, interactionSource = interaction,
+        onClick = onClick,
+        enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        colors = if (primary) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
-            containerColor = palette.primaryContainer, contentColor = palette.primary,
+        colors = if (primary) ButtonDefaults.buttonColors(
+            containerColor = VayloRed, contentColor = Color.White,
+        ) else ButtonDefaults.buttonColors(
+            containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer,
         ),
-        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp).graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         content = content,
     )
 }

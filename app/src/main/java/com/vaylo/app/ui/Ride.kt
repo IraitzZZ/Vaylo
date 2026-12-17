@@ -12,41 +12,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.vaylo.app.communication.RideMessage
 import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.communication.voice.VoiceGroup
 import kotlinx.coroutines.delay
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-@Composable
-internal fun Conversation(messages: List<RideMessage>) {
-    if (messages.isEmpty()) return
-    Panel("Actividad del grupo") {
-        Hint("Últimos 50 mensajes de esta sesión. El envío no garantiza la entrega.")
-        val format = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
-        messages.asReversed().forEach {
-            val side = if (it.incoming) Alignment.Start else Alignment.End
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = side) {
-                Hint("${it.author} · ${format.format(Instant.ofEpochMilli(it.time))}")
-                Spacer(Modifier.height(5.dp))
-                Surface(
-                    modifier = Modifier.widthIn(max = 320.dp),
-                    shape = RoundedCornerShape(18.dp, 18.dp, if (it.incoming) 18.dp else 5.dp,
-                        if (it.incoming) 5.dp else 18.dp),
-                    color = if (it.incoming) MaterialTheme.colorScheme.surfaceContainerHighest
-                        else MaterialTheme.colorScheme.primary,
-                ) { Text(it.text, Modifier.padding(horizontal = 15.dp, vertical = 10.dp)) }
-            }
-        }
-    }
-}
 
 @Composable
 internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) -> Unit) {
@@ -67,11 +39,20 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
                 (segment.isBlank() || fields.getOrNull(2)?.contains(segment.trim(), true) == true)
         }.asReversed()
     if (!ready) Hint("Conecta un grupo desde Grupo para enviar señales y avisos.")
-    Panel("Filtrar avisos") {
-        Field("Tramo aproximado", segment) { segment = it }
-        Field("Hacia", direction) { direction = it }
-    }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     Panel("Avisos recientes · ${alerts.size}") {
+        TextButton(onClick = { filtering = !filtering }) {
+            Text(if (filtering) "Ocultar filtros" else "Filtrar avisos")
+        }
+        if (filtering) {
+            Field("Tramo aproximado", segment) { segment = it }
+            Field("Hacia", direction) { direction = it }
+            if (segment.isNotBlank() || direction.isNotBlank()) {
+                TextButton(onClick = { segment = ""; direction = "" }) { Text("Limpiar filtros") }
+            }
+        } else if (segment.isNotBlank() || direction.isNotBlank()) {
+            Hint("Filtros aplicados")
+        }
         if (alerts.isEmpty()) Hint("Sin avisos activos. Los avisos duran 30 minutos en esta sesión.")
         alerts.forEach { alert ->
             key(alert.id) {

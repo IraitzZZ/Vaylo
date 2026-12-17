@@ -11,12 +11,13 @@ a abrir la app. Debe aparecer Grupo. Para volver a verla, usa **Sesión →
 Repetir recorrido guiado**. La preferencia queda guardada por instalación.
 
 1. **Grupo**. Conecta los teléfonos por QR o código como se explica arriba.
-   Cambia de pestaña y comprueba que se conserva el enlace. El historial
+   Pulsa **Volver al chat** después de gestionar la conexión. Cambia de
+   pestaña y comprueba que se conserva el enlace. El historial
    en memoria muestra hasta 50 mensajes recientes por sesión, incluidos los
    intentos de envío. La entrega no se confirma. La bandeja de salida permite conservar mensajes pendientes para intentar enviarlos al recuperar el enlace del mismo grupo.
 2. **Carretera**. Elige un peligro e indica el tramo y el sentido. En el otro
    móvil confirma al grupo o esconde el aviso localmente. Comprueba también
-   las señales rápidas en Grupo. Los avisos desaparecen de Carretera a los
+   las señales rápidas en Carretera. Los avisos desaparecen de Carretera a los
    30 minutos, al salir del historial o al cerrar la sesión.
 3. **Rutas**. Crea un itinerario con un lugar por línea. Compártelo con el
    grupo y guárdalo desde Rutas en el segundo móvil. Las rutas cortas viajan
@@ -71,8 +72,9 @@ físicas aparte.
    en los tres.
    Coloca B entre A y C. Confirma los códigos de A–B y B–C. A y C deben
    estar fuera de alcance directo y cada uno debe mostrar solo a B conectado.
-3. Envía un texto distinto de A a C y de C a A. El receptor debe mostrar
-   el alias de origen, dos saltos y una ruta observada vía B.
+3. Pulsa **Volver al chat** y envía un texto distinto de A a C y de C a A.
+   En **Canales → Mapa de enlaces**, busca el alias de origen, los dos
+   saltos y la ruta observada vía B.
 4. Detén la malla de B. Comprueba que se pierde la ruta e intenta enviar
    otro texto. Con los tres enlaces activos en una prueba aparte, comprueba
    que una misma emisión no se repite aunque llegue por varios caminos.
@@ -87,9 +89,10 @@ físicas aparte.
    y pulsa **Buscar dispositivos** en ambos. Concede el permiso
    de Dispositivos cercanos. En uno de los móviles, elige el otro y acepta la
    invitación de Android en el receptor si aparece.
-3. Espera a que ambos indiquen **Canal de texto conectado**. Envía un mensaje
-   distinto en cada sentido y comprueba el texto recibido en el otro móvil.
-4. Pulsa **Desconectar** en uno y comprueba el aviso en el otro. Reinicia la
+3. Espera a que ambos indiquen **Canal de texto conectado** y pulsa **Volver
+   al chat**. Envía un mensaje distinto en cada sentido y comprueba el texto
+   recibido en el otro móvil.
+4. En **Gestionar grupo**, pulsa **Desconectar** en uno y comprueba el aviso en el otro. Reinicia la
    búsqueda en ambos. Comprueba también **Cancelar** durante la búsqueda.
 
 Wi-Fi Direct utiliza el nombre de dispositivo que muestra Android. El canal
@@ -100,7 +103,7 @@ de la aplicación carece de autenticación y cifrado propios.
 Para probar las funciones de grupo, instala esta versión en dos móviles y únelos
 con la misma invitación. Comparte un kilómetro de ruta distinto en cada uno y
 envía una señal al compañero de detrás. Abre una votación desde **Rutas →
-Planificar**, transfiere un itinerario desde **Itinerarios** e interrumpe el
+Herramientas → Planificar**, transfiere un itinerario desde **Itinerarios** e interrumpe el
 enlace para probar el envío diferido al reencontraros.
 
 El kilómetro de ruta, los tramos y las restricciones se indican manualmente.
@@ -114,6 +117,6 @@ como texto. El ensayo trabaja con distancias ficticias.
 El móvil debe ofrecer un sensor de aceleración lineal para observar impactos.
 La medición de servicio móvil se toma al pulsar el botón, con permiso.
 Para OBD-II, empareja en Android un adaptador Bluetooth clásico compatible con
-ELM327 y usa **Garaje → Diagnóstico** con el vehículo estacionado. Se consultan
+ELM327 y usa **Garaje → Herramientas → Diagnóstico** con el vehículo estacionado. Se consultan
 códigos almacenados. Las fotos, el logotipo y Manrope proceden de
 `web/assets`. La licencia de la fuente se incluye en el APK.

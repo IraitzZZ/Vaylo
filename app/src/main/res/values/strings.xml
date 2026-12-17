@@ -40,9 +40,9 @@
     <string name="voice_route_pending">Ruta por detectar</string>
     <string name="voice_mute">Silenciar micrófono</string>
     <string name="voice_deafen">Dejar de oír</string>
-    <string name="invite_title">Tu grupo</string>
+    <string name="invite_title">Invitaciones</string>
     <string name="invite_create">Crear grupo</string>
-    <string name="invite_join">Unirse a un grupo</string>
+    <string name="invite_join">Escanear código QR</string>
     <string name="invite_use_code">Introducir código</string>
     <string name="invite_code_label">Código de 8 caracteres</string>
     <string name="invite_submit">Unirse con el código</string>

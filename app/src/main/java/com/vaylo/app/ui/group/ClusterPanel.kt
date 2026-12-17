@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,15 +38,13 @@ import com.vaylo.app.communication.mesh.ClusterSession
 import com.vaylo.app.communication.mesh.ClusterState
 import com.vaylo.app.communication.mesh.ClusterStatus
 import com.vaylo.app.communication.mesh.GroupInvite
-import com.vaylo.app.communication.mesh.MeshMessage
 import com.vaylo.app.communication.mesh.MeshNeighbor
 import com.vaylo.app.communication.mesh.NeighborStatus
-import com.vaylo.app.communication.mesh.meshAlias
 import com.vaylo.app.communication.voice.VoiceGroup
 import com.vaylo.app.communication.voice.VoicePhase
 
 @Composable
-internal fun ClusterPanel(advanced: Boolean) {
+internal fun ClusterPanel(advanced: Boolean, onStart: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val group = remember(context) { VoiceGroup.get(context) }
     val state by group.meshState.collectAsState()
@@ -68,6 +67,7 @@ internal fun ClusterPanel(advanced: Boolean) {
         else session.permissionDenied()
     }
     fun start(invite: GroupInvite?, revealQr: Boolean) {
+        onStart()
         showQr = revealQr
         if (granted()) session.start(invite)
         else {
@@ -80,16 +80,16 @@ internal fun ClusterPanel(advanced: Boolean) {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(if (advanced) R.string.mesh_title else R.string.invite_title),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
             )
             if (advanced) Text(stringResource(R.string.mesh_privacy), style = MaterialTheme.typography.bodyMedium)
             if (advanced || state.status.active || state.status != ClusterStatus.Idle) {
@@ -128,7 +128,6 @@ internal fun ClusterPanel(advanced: Boolean) {
                     HorizontalDivider()
                     NeighborRow(neighbor, session)
                 }
-                MeshMessages(state, session::send)
                 SecondaryAction(onClick = group::stopGroup) {
                     Text(stringResource(if (advanced) R.string.mesh_stop else R.string.invite_leave))
                 }
@@ -247,42 +246,6 @@ private fun NeighborRow(neighbor: MeshNeighbor, session: ClusterSession) {
                     Text(stringResource(R.string.mesh_disconnect, name))
                 }
         }
-    }
-}
-
-@Composable
-private fun MeshMessages(state: ClusterState, send: (String) -> Unit) {
-    if (state.neighbors.any { it.status == NeighborStatus.Connected } && !state.atCapacity) {
-        var text by remember { mutableStateOf("") }
-        OutlinedTextField(
-            value = text,
-            onValueChange = { if (it.length <= MeshMessage.MAX_TEXT_LENGTH) text = it },
-            label = { Text(stringResource(R.string.nearby_message_label)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        PrimaryAction(
-            onClick = {
-                send(text.trim())
-                text = ""
-            },
-            enabled = text.isNotBlank(),
-        ) {
-            Text(stringResource(R.string.nearby_send))
-        }
-    }
-    if (state.atCapacity) Text(stringResource(R.string.mesh_capacity))
-    if (state.transferFailed) Text(stringResource(R.string.mesh_transfer_failed))
-    Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        state.lastMessage?.let { message ->
-            Text(stringResource(R.string.mesh_received, meshAlias(message.sender), message.hopsTaken))
-            Text(message.text, style = MaterialTheme.typography.bodyLarge)
-        }
-        val route = state.route
-        Text(
-            if (route == null) stringResource(R.string.mesh_no_route)
-            else stringResource(R.string.mesh_route, route.origin, route.via.name, route.hops),
-        )
     }
 }
 

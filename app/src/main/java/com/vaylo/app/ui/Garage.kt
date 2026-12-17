@@ -19,6 +19,7 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
         PrimaryAction(onClick = { adding = true }) { Text("Añadir vehículo") }
     } else {
         Panel("Nuevo vehículo") {
+            if (book.garage.isEmpty()) Hint("Añade tu moto para guardar el kilometraje y sus revisiones.")
             Field("Marca y modelo", name) { name = it }
             Distance("Kilometraje actual", km) { km = it }
             PrimaryAction(enabled = name.isNotBlank() && km.isNotEmpty(), onClick = {
@@ -33,6 +34,7 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
     book.garage.forEach { bike ->
         key(bike.id) {
             Panel(bike.name) {
+                Text("${bike.km} km", style = MaterialTheme.typography.headlineMedium)
                 var current by rememberSaveable(bike.km) { mutableStateOf(bike.km.toString()) }
                 Distance("Kilómetros", current) { current = it }
                 val minimum = bike.history.maxOfOrNull { it.km } ?: 0

@@ -49,6 +49,32 @@ class OnboardingTest {
         ui.onNodeWithText("Costa").assertExists()
     }
 
+    @Test fun compactChannelMenuAndBackReturnToChat() {
+        ui.onNodeWithText("Saltar").performClick()
+        ui.onNodeWithText("Canales").performClick()
+        ui.onNodeWithText("Bandeja de salida").performClick()
+        ui.onNodeWithText("Mensajes diferidos").assertIsDisplayed()
+
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Mensajes diferidos").assertIsDisplayed()
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Chat del grupo").assertIsDisplayed()
+        ui.onNodeWithText("Crear grupo").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h640dp-land")
+    fun wideLayoutKeepsToolsVisibleWhileBrowsing() {
+        ui.onNodeWithText("Saltar").performClick()
+        ui.onNode(hasText("Compañeros") and hasClickAction()).assertIsDisplayed().performClick()
+        ui.onNodeWithText("Posición en la ruta").assertIsDisplayed()
+        ui.onNode(hasText("Bandeja de salida") and hasClickAction()).assertIsDisplayed()
+
+        ui.onNodeWithText("Rutas").performClick()
+        ui.onNode(hasText("Planificar") and hasClickAction()).assertIsDisplayed().performClick()
+        ui.onNode(hasText("Diario") and hasClickAction()).assertIsDisplayed()
+    }
+
     @Test fun garageShowsDueMaintenanceAfterOdometerUpdate() {
         ui.onNodeWithText("Saltar").performClick()
         ui.onNodeWithText("Garaje").performClick()

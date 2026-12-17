@@ -1,16 +1,12 @@
 package com.vaylo.app.ui
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.key
-import androidx.compose.ui.graphics.graphicsLayer
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +55,7 @@ internal fun VayloApp(connections: Connections) {
     val mesh by group.meshState.collectAsState()
     OutboxDispatch(mesh, group, log)
     var mode by rememberSaveable { mutableStateOf(GroupMode.Invite) }
+    var managingGroup by rememberSaveable { mutableStateOf(false) }
     val nearbyState = connections.nearby
     val session = connections.direct
     val direct = nearbyState.status == NearbyStatus.Connected
@@ -71,8 +68,9 @@ internal fun VayloApp(connections: Connections) {
     }
     val status = when {
         direct -> "Wi-Fi Direct"
-        neighbors > 0 -> "$neighbors en directo"
-        mesh.status.active || nearbyState.status.active -> "Sin vecinos"
+        neighbors == 1 -> "1 conectado"
+        neighbors > 1 -> "$neighbors conectados"
+        mesh.status.active || nearbyState.status.active -> "Esperando grupo"
         else -> "Sin grupo"
     }
     val hadConnection = neighbors > 0 || direct
@@ -87,67 +85,91 @@ internal fun VayloApp(connections: Connections) {
             log.add("link", "$entry | ${detail.joinToString(" · ")}")
         }
     }
-    BackHandler(enabled = tool > 0 || section != Section.Group) {
-        if (tool > 0) tool = 0 else section = Section.Group
+    val groupOpen = hasSession || voice.phase.active
+    val inChat = section == Section.Group && tool == 0
+    val closeManagement = inChat && groupOpen && managingGroup
+    BackHandler(enabled = closeManagement || tool > 0 || section != Section.Group) {
+        when {
+            closeManagement -> managingGroup = false
+            tool > 0 -> tool = 0
+            else -> section = Section.Group
+        }
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             if (tour) {
                 Tour {
                     prefs.edit().putBoolean("tourSeen", true).apply()
                     tour = false
                 }
-                return@Column
+                return@Box
             }
-            NavigationFrame(section, select = { destination ->
-                if (section == destination) tool = 0 else section = destination
-            }) { frame ->
-                Column(frame.padding(horizontal = 16.dp)) {
-                    Brand {
-                        ConnectionBadge(status, hadConnection, voice.phase.active && !voice.micMuted) {
-                            section = Section.Session
-                        }
+            val detail = when {
+                tool != 0 -> null
+                section == Section.Road -> "Peligros y señales para tu grupo"
+                section == Section.Routes -> "Prepara y guarda tus paradas"
+                section == Section.Garage -> "Vehículos y revisiones"
+                section == Section.Session -> "Conexión, voz y seguridad"
+                else -> null
+            }
+            val notice: @Composable () -> Unit = {
+                if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
+                if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
+            }
+            NavigationFrame(
+                section = section,
+                tool = tool,
+                detail = detail,
+                select = { destination ->
+                    if (section == destination) tool = 0 else section = destination
+                },
+                selectTool = { tool = it },
+                status = {
+                    ConnectionBadge(status, hadConnection, voice.phase.active && !voice.micMuted) {
+                        section = Section.Session
                     }
-                    key(section) {
-                        if (section.tools.size > 1) ToolTabs(section.tools, tool) { tool = it }
-                    }
-                    holder.SaveableStateProvider(section.name + "/" + tool) {
-                        val entrance = remember { Animatable(0f) }
-                        LaunchedEffect(Unit) { entrance.animateTo(1f, tween(280, easing = FastOutSlowInEasing)) }
-                        Column(
-                            Modifier.fillMaxSize().graphicsLayer {
-                                alpha = .35f + .65f * entrance.value
-                                translationY = 16.dp.toPx() * (1f - entrance.value)
-                            }.verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                },
+            ) { frame ->
+                holder.SaveableStateProvider(section.name + "/" + tool) {
+                    if (inChat) {
+                        GroupChat(
+                            modifier = frame,
+                            hasSession = groupOpen,
+                            connected = hadConnection,
+                            room = if (direct) "direct" else mesh.invitation?.code ?: "mesh".takeIf { groupOpen },
+                            managing = managingGroup,
+                            manage = { managingGroup = it },
+                            messages = messages.filterNot {
+                                it.incoming && it.text.startsWith("Para Vaylo ") &&
+                                    !it.text.startsWith("Para ${mesh.alias} · ")
+                            },
+                            ready = ready,
+                            send = { text -> if (direct) session.send(text) else group.mesh.send(text) },
+                            notice = notice,
                         ) {
-                            if (tool == 0) Cover(section, detail = when (section) {
-                                Section.Group -> if (hasSession) status else "Conecta con tus compañeros"
-                                Section.Road -> "Avisos y señales del grupo"
-                                Section.Routes -> book.trips.firstOrNull()?.let { trip ->
-                                    trip.stops.getOrNull(trip.visited)?.let { "Próxima parada · $it" } ?: trip.name
-                                } ?: "Planifica el recorrido"
-                                Section.Garage -> book.garage.firstOrNull()?.let { "${it.name} · ${it.km} km" }
-                                    ?: "Vehículos y revisiones"
-                                Section.Session -> if (voice.phase.active) "Voz conectada" else "Privacidad y ayuda"
-                            })
-                            if (mesh.transferFailed) Hint(stringResource(R.string.mesh_transfer_failed))
-                            if (mesh.atCapacity) Hint(stringResource(R.string.mesh_capacity))
+                            GroupControls(
+                                mode = mode,
+                                change = { mode = it; managingGroup = true },
+                                meshActive = mesh.status.active || voice.phase.active,
+                                nearbyState = nearbyState,
+                                session = session,
+                                onStart = { managingGroup = true },
+                            )
+                            Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
+                        }
+                    } else {
+                        Column(
+                            frame.verticalScroll(rememberScrollState())
+                                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            notice()
                             when (section) {
                                 Section.Group -> when (tool) {
                                     1 -> GroupPlans(mesh, book, ready, send)
                                     2 -> Outbox(mesh, log)
                                     3 -> LinkHistory(mesh, log)
-                                    else -> {
-                                        GroupControls(mode, { mode = it }, mesh.status.active || voice.phase.active,
-                                            nearbyState, session)
-                                        Conversation(messages.filterNot {
-                                            it.incoming && it.text.startsWith("Para Vaylo ") &&
-                                                !it.text.startsWith("Para ${mesh.alias} · ")
-                                        })
-                                        Hint("Usa Vaylo en parado. Los participantes pueden leer y retransmitir los mensajes.")
-                                    }
                                 }
                                 Section.Road -> when (tool) {
                                     1 -> RoadSensors(ready, send, log)
@@ -164,10 +186,18 @@ internal fun VayloApp(connections: Connections) {
                                     3 -> Diagnostics(book, log)
                                     else -> Garage(book, save)
                                 }
-                                Section.Session -> Session(status, group, nearbyState.status.active, ready, send, log,
+                                Section.Session -> Session(
+                                    status, group, nearbyState.status.active, ready, send, log,
                                     clear = { group.mesh.clearHistory(); session.clearHistory() },
-                                    leave = { session.stop(); group.stopGroup(); mode = GroupMode.Invite; section = Section.Group },
-                                    replay = { tour = true })
+                                    leave = {
+                                        session.stop()
+                                        group.stopGroup()
+                                        mode = GroupMode.Invite
+                                        managingGroup = false
+                                        section = Section.Group
+                                    },
+                                    replay = { tour = true },
+                                )
                             }
                         }
                     }
@@ -182,18 +212,18 @@ private enum class GroupMode { Invite, ManualMesh, Direct }
 
 @Composable
 private fun GroupControls(
-    mode: GroupMode, change: (GroupMode) -> Unit, active: Boolean,
-    nearbyState: NearbyState, session: WifiDirectSession,
+    mode: GroupMode, change: (GroupMode) -> Unit, meshActive: Boolean,
+    nearbyState: NearbyState, session: WifiDirectSession, onStart: () -> Unit,
 ) {
     if (mode == GroupMode.Invite) {
-        ClusterPanel(advanced = false)
-        if (!active) {
+        ClusterPanel(advanced = false, onStart = onStart)
+        if (!meshActive) {
             TextButton(onClick = { change(GroupMode.ManualMesh) }) {
                 Text(stringResource(R.string.invite_advanced))
             }
         }
     } else {
-        val canSwitch = !nearbyState.status.active && !active
+        val canSwitch = !nearbyState.status.active && !meshActive
         TextButton(onClick = { change(GroupMode.Invite) }, enabled = canSwitch) {
             Text(stringResource(R.string.invite_back))
         }
@@ -209,7 +239,7 @@ private fun GroupControls(
             ))
         }
         when (mode) {
-            GroupMode.ManualMesh -> ClusterPanel(advanced = true)
+            GroupMode.ManualMesh -> ClusterPanel(advanced = true, onStart = onStart)
             GroupMode.Direct -> NearbyConnectionPanel(nearbyState, session)
             GroupMode.Invite -> Unit
         }

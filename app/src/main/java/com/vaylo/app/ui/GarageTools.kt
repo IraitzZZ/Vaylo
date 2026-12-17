@@ -2,10 +2,15 @@ package com.vaylo.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.vaylo.app.RideBook
 import com.vaylo.app.Vehicle
 import com.vaylo.app.communication.RideMessage
@@ -108,7 +113,7 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
     val profileHeight = values.getOrNull(1)?.toIntOrNull()
     val profileWidth = values.getOrNull(2)?.toIntOrNull()
     Panel("Perfil de vehículo") {
-        ToolTabs(types, types.indexOf(type)) { type = types[it] }
+        VehicleOptions(types, type) { type = it }
         Field("Altura (cm)", height, 3) { if (it.all(Char::isDigit)) height = it }
         Field("Anchura (cm)", width, 3) { if (it.all(Char::isDigit)) width = it }
         PrimaryAction(enabled = (height.toIntOrNull() ?: 0) > 0 && (width.toIntOrNull() ?: 0) > 0,
@@ -125,8 +130,8 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
             Field("Altura máxima (cm)", maxHeight, 3) { if (it.all(Char::isDigit)) maxHeight = it }
             Field("Anchura máxima (cm)", maxWidth, 3) { if (it.all(Char::isDigit)) maxWidth = it }
             val options = listOf("Todos") + types
-            ToolTabs(options, if (excluded.isEmpty()) 0 else options.indexOf(excluded)) {
-                excluded = if (it == 0) "" else types[it - 1]
+            VehicleOptions(options, excluded.ifEmpty { options.first() }) {
+                excluded = if (it == options.first()) "" else it
             }
             Hint("Elige el tipo excluido por la señal o «Todos» si se permiten los tres.")
             PrimaryAction(onClick = { log.set("limits:${trip.id}", listOf(maxHeight, maxWidth, excluded)) }) {
@@ -147,6 +152,16 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
                 limit.all { it.isBlank() } || profileHeight == null -> " · sin datos suficientes"
                 else -> " · compatible con los límites guardados"
             })
+        }
+    }
+}
+
+@Composable
+private fun VehicleOptions(options: List<String>, current: String, select: (String) -> Unit) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(selected = option == current, onClick = { select(option) },
+                label = { Text(option) })
         }
     }
 }

@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/releases/download/v0.3.0/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
-  <em>Versión de prueba 0.2.0 · Android 13 o posterior</em>
+  <em>Versión de prueba 0.3.0 · Android 13 o posterior</em>
 </p>
 
 Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
@@ -30,9 +30,9 @@ Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las 
   <a href="docs/media/app-garaje.webp"><img src="docs/media/app-garaje.webp" width="220" alt="Garaje con el kilometraje, el historial y un recordatorio de cambio de aceite"></a>
 </p>
 
-<p align="center"><em>Capturas de Vaylo Pruebas 0.2.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em></p>
+<p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
-La barra inferior reúne **Grupo, Carretera, Rutas, Garaje y Sesión**. En pantallas anchas pasa al lateral. La app sigue el modo claro u oscuro de Android.
+La barra inferior reúne **Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas la navegación pasa al lateral. La app sigue el modo claro u oscuro de Android.
 
 ## Una salida con Vaylo
 
@@ -46,7 +46,7 @@ En **Grupo**, crea la invitación y enseña el QR. Si alguien tiene problemas co
 
 Habéis visto gravilla antes del mirador. En **Carretera**, elige *Gravilla*, indica el tramo y el sentido, y pulsa **Compartir aviso** para informar al grupo. También podéis enviar una señal de parada, repostaje o separación.
 
-Si os habéis separado y ya tenéis un itinerario guardado, abre **Grupo → Compañeros** para proponer la próxima parada como punto de encuentro.
+Si os habéis separado y ya tenéis un itinerario guardado, abre **Grupo → Canales → Compañeros** para proponer la próxima parada como punto de encuentro.
 
 ### Al volver
 
@@ -103,14 +103,14 @@ Cada salto es el paso de un móvil a otro. El límite describe cuántas veces pu
 
 ### Si ya no queda conexión entre los móviles
 
-En **Grupo → Bandeja de salida**, escribe el mensaje y pulsa **Dejar pendiente**. Vaylo intenta enviarlo si recuperáis el enlace del mismo grupo antes de que caduque.
+En **Grupo → Canales → Bandeja de salida**, escribe el mensaje y pulsa **Dejar pendiente**. Vaylo intenta enviarlo si recuperáis el enlace del mismo grupo antes de que caduque.
 
 ![Línea de tiempo del mensaje pendiente. Se guarda en la bandeja, se intenta enviar si vuelve el enlace y caduca a los 30 minutos si sigue pendiente.](docs/media/mensajes-pendientes.webp)
 
 ## Pruébala con alguien
 
-1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-debug.apk)
-2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Unirse a un grupo** y escanea el QR. Conceded los permisos de dispositivos cercanos cuando Android los pida.
+1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/releases/download/v0.3.0/Vaylo-debug.apk)
+2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Escanear código QR** y apunta a la invitación. Conceded los permisos de dispositivos cercanos cuando Android los pida.
 3. **Enviad el primer mensaje.** Esperad a que aparezca el compañero conectado. Probad con algo sencillo como *«Nos vemos en el mirador»*.
 
 *Para probarlo sin datos móviles, podéis desactivarlos y mantener el Wi-Fi y el Bluetooth encendidos. La invitación por QR usa Servicios de Google Play.* [Pruebas paso a paso](docs/pruebas.md)

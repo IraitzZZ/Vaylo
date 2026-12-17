@@ -5,9 +5,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.vaylo.app.R
 import com.vaylo.app.RideBook
 import com.vaylo.app.communication.mesh.ClusterState
 import com.vaylo.app.communication.mesh.NeighborStatus
+import com.vaylo.app.communication.mesh.meshAlias
 import com.vaylo.app.communication.voice.VoiceGroup
 import kotlinx.coroutines.delay
 
@@ -137,6 +140,9 @@ internal fun LinkHistory(mesh: ClusterState, log: RideLog) {
         mesh.route?.let {
             Text("${it.origin} → ${it.via.name} → Tú")
             Hint("${it.hops} saltos · observado ${clock(it.observedAt)}")
+        }
+        mesh.lastMessage?.let { message ->
+            Hint(stringResource(R.string.mesh_received, meshAlias(message.sender), message.hopsTaken))
         }
         Hint("El grupo por invitación sigue funcionando entre vecinos cuando quien lo creó se marcha.")
     }

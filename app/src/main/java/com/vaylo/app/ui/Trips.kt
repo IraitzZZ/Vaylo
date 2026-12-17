@@ -67,8 +67,11 @@ internal fun Routes(
         places = trip?.stops?.joinToString("\n").orEmpty()
     }
     if (edit == null) {
-        PrimaryAction(onClick = { open(null) }, modifier = Modifier.fillMaxWidth()) { Text("Nueva ruta") }
-        ImportRoute { save(book.save(it)) }
+        Panel(if (book.trips.isEmpty()) "Tu primer itinerario" else "Gestionar itinerarios") {
+            if (book.trips.isEmpty()) Hint("Añade las paradas de tu próxima salida y llévalas en el móvil.")
+            PrimaryAction(onClick = { open(null) }) { Text("Nueva ruta") }
+            ImportRoute { save(book.save(it)) }
+        }
     } else {
         Panel(if (edit == "") "Nueva ruta" else "Editar ruta") {
             Field("Nombre", name) { name = it }

@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -85,10 +80,6 @@ internal fun NearbyConnectionPanel(state: NearbyState, session: WifiDirectSessio
                 }
             }
 
-            if (state.status == NearbyStatus.Connected) {
-                MessageControls(state, session::send)
-            }
-
             if (state.status.active && state.status != NearbyStatus.Closing) {
                 SecondaryAction(onClick = session::stop) {
                     Text(stringResource(
@@ -97,35 +88,6 @@ internal fun NearbyConnectionPanel(state: NearbyState, session: WifiDirectSessio
                     ))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MessageControls(state: NearbyState, send: (String) -> Unit) {
-    val example = stringResource(R.string.nearby_example)
-    var message by remember { mutableStateOf(example) }
-    OutlinedTextField(
-        value = message,
-        onValueChange = { if (it.length <= 120) message = it },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.nearby_message_label)) },
-        singleLine = true,
-    )
-    PrimaryAction(onClick = { send(message.trim()) }, enabled = message.isNotBlank() && !state.sending) {
-        Text(stringResource(R.string.nearby_send))
-    }
-    if (state.sent) {
-        Text(
-            text = stringResource(R.string.nearby_sent),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    state.received?.let { received ->
-        Column(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            Text(stringResource(R.string.nearby_received), style = MaterialTheme.typography.labelLarge)
-            Text(received, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
