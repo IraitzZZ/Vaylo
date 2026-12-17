@@ -38,7 +38,7 @@ internal enum class Section(
     Map("Navegador", R.drawable.ic_map, R.drawable.rutas, "Elige tu destino.",
         "Busca una dirección o mantén pulsado el mapa. Calcula la ruta con internet y activa el panel en parado. La guía GPS funciona con Vaylo en pantalla."),
     Group("Grupo", R.drawable.ic_group, R.drawable.grupo, "Rodad en grupo.",
-        "Crea un grupo y enseña el QR o únete con un código. Con los móviles cerca podéis enviar mensajes y activar la voz sin datos móviles."),
+        "Empareja el intercomunicador con tu móvil. Crea un grupo, comparte el QR y entra en el canal de voz para hablar durante la ruta."),
     Road("Carretera", R.drawable.ic_alerts, R.drawable.carretera, "Avisa a tiempo.",
         "En una parada segura, elige el peligro e indica el tramo. El grupo verá el aviso durante 30 minutos. También puedes pedir una parada o repostaje."),
     Routes("Rutas", R.drawable.ic_routes, R.drawable.rutas, "Acordad las paradas.",
@@ -53,7 +53,7 @@ internal enum class Section(
 internal val Section.tools get() = when (this) {
     Section.Home -> listOf("Inicio")
     Section.Map -> listOf("Navegador")
-    Section.Group -> listOf("Chat del grupo", "Compañeros", "Bandeja de salida", "Mapa de enlaces")
+    Section.Group -> listOf("Canal de voz", "Chat del grupo", "Compañeros", "Bandeja de salida", "Mapa de enlaces")
     Section.Road -> listOf("Avisos", "Sensores y cobertura")
     Section.Routes -> listOf("Itinerarios", "Planificar", "Diario")
     Section.Garage -> listOf("Mantenimiento", "Consumo", "Equipo y perfil", "Diagnóstico")

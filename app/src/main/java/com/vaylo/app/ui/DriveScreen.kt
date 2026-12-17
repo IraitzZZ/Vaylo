@@ -22,7 +22,6 @@ import com.vaylo.app.R
 import com.vaylo.app.RideBook
 import com.vaylo.app.communication.RideMessage
 import com.vaylo.app.communication.mesh.GroupInvite
-import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.communication.mesh.meshAlias
 import com.vaylo.app.communication.voice.GroupVoiceState
 import com.vaylo.app.communication.voice.VoiceGroup
@@ -160,12 +159,8 @@ internal fun DriveScreen(
     if (voiceOpen) AlertDialog(
         onDismissRequest = { voiceOpen = false },
         text = {
-            val mesh by group.meshState.collectAsState()
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 VoiceControls(group, invitation)
-                if (!voice.phase.active && mesh.neighbors.none { it.status == NeighborStatus.Connected }) {
-                    Text("Conecta con tus compañeros desde Grupo antes de iniciar la voz.")
-                }
             }
         },
         confirmButton = { TextButton({ voiceOpen = false }) { Text("Listo") } },

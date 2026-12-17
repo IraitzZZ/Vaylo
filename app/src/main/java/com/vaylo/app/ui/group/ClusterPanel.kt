@@ -1,6 +1,5 @@
 package com.vaylo.app.ui.group
 
-import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,10 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,20 +32,17 @@ import com.vaylo.app.R
 import com.vaylo.app.ui.PrimaryAction
 import com.vaylo.app.ui.SecondaryAction
 import com.vaylo.app.communication.mesh.ClusterSession
-import com.vaylo.app.communication.mesh.ClusterState
 import com.vaylo.app.communication.mesh.ClusterStatus
 import com.vaylo.app.communication.mesh.GroupInvite
 import com.vaylo.app.communication.mesh.MeshNeighbor
 import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.communication.voice.VoiceGroup
-import com.vaylo.app.communication.voice.VoicePhase
 
 @Composable
 internal fun ClusterPanel(advanced: Boolean, onStart: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val group = remember(context) { VoiceGroup.get(context) }
     val state by group.meshState.collectAsState()
-    val voice by group.voiceState.collectAsState()
     val session = group.mesh
     var pendingCode by rememberSaveable { mutableStateOf<String?>(null) }
     var showQr by rememberSaveable { mutableStateOf(false) }
@@ -110,9 +104,6 @@ internal fun ClusterPanel(advanced: Boolean, onStart: () -> Unit) {
                     val unnamed = stringResource(R.string.nearby_unknown_peer)
                     Text(connected.joinToString(" · ") { it.name.ifBlank { unnamed } })
                 }
-                if (connected.isNotEmpty() || voice.phase != VoicePhase.Idle) {
-                    VoiceControls(group, state.invitation)
-                }
                 state.invitation?.let { InvitationCard(it, showQr) { showQr = !showQr } }
                 if (!advanced && connected.isNotEmpty()) {
                     SecondaryAction(onClick = { showLinks = !showLinks }) {
@@ -132,90 +123,11 @@ internal fun ClusterPanel(advanced: Boolean, onStart: () -> Unit) {
                     Text(stringResource(if (advanced) R.string.mesh_stop else R.string.invite_leave))
                 }
             } else {
-                if (voice.phase != VoicePhase.Idle) VoiceControls(group, null)
                 if (advanced) {
                     PrimaryAction(onClick = { start(null, false) }) { Text(stringResource(R.string.mesh_start)) }
                 } else {
                     GroupInvitationEntry { invite, revealQr -> start(invite, revealQr) }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun VoiceControls(group: VoiceGroup, invitation: GroupInvite?) {
-    val context = LocalContext.current
-    val voice by group.voiceState.collectAsState()
-    val mesh by group.meshState.collectAsState()
-    var code by remember { mutableStateOf("") }
-    var subgroup by rememberSaveable { mutableStateOf(false) }
-    val sessionCode = if (subgroup || invitation == null) code else invitation.code
-    val requestAudio = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            group.start(sessionCode)
-        } else {
-            group.permissionDenied()
-        }
-    }
-
-    HorizontalDivider()
-    Text(
-        stringResource(R.string.voice_title),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-    when (voice.phase) {
-        VoicePhase.Starting -> Text(stringResource(R.string.voice_starting))
-        VoicePhase.Running -> {
-            Text(stringResource(R.string.voice_active))
-            val unknown = stringResource(R.string.voice_route_pending)
-            Text(stringResource(R.string.voice_input, voice.route.microphone ?: unknown))
-            Text(stringResource(R.string.voice_output, voice.route.speaker ?: unknown))
-            FilterChip(
-                selected = voice.micMuted,
-                onClick = { group.service?.mute(!voice.micMuted) },
-                label = { Text(stringResource(R.string.voice_mute)) },
-            )
-            FilterChip(
-                selected = voice.deafened,
-                onClick = { group.service?.deafen(!voice.deafened) },
-                label = { Text(stringResource(R.string.voice_deafen)) },
-            )
-            SecondaryAction(onClick = { group.service?.end(keepMesh = true) }) { Text("Terminar voz") }
-        }
-        else -> {
-            if (voice.phase == VoicePhase.PermissionDenied) Text(stringResource(R.string.voice_permission))
-            if (voice.phase == VoicePhase.Failed) Text(stringResource(R.string.voice_failed))
-            if (voice.phase == VoicePhase.LinkLost) Text(stringResource(R.string.voice_link_lost))
-            if (mesh.neighbors.any { it.status == NeighborStatus.Connected }) {
-                if (invitation != null) {
-                    FilterChip(selected = subgroup, onClick = { subgroup = !subgroup },
-                        label = { Text("Canal de voz por código") })
-                }
-                if (invitation == null || subgroup) {
-                    Text(stringResource(R.string.voice_setup), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedTextField(
-                        value = code,
-                        onValueChange = { if (it.length <= 32) code = it },
-                        label = { Text(stringResource(R.string.voice_code)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                } else {
-                    Text(stringResource(R.string.invite_voice_hint), style = MaterialTheme.typography.bodyMedium)
-                }
-                PrimaryAction(
-                    enabled = sessionCode.trim().length >= 6,
-                    onClick = {
-                        val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-                            .filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                        if (missing.isEmpty()) group.start(sessionCode)
-                        else requestAudio.launch(missing.toTypedArray())
-                    },
-                ) { Text(stringResource(R.string.voice_start)) }
             }
         }
     }

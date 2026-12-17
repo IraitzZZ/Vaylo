@@ -72,8 +72,11 @@ class OnboardingTest {
         ui.onNodeWithText("Costa").assertExists()
     }
 
-    @Test fun compactChannelMenuAndBackReturnToChat() {
+    @Test fun compactChannelMenuAndBackReturnToVoice() {
         ui.onNodeWithText("Saltar").performClick()
+        ui.onNode(hasText("Grupo") and hasText("Sin grupo") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithText("Voz de ruta").assertIsDisplayed()
+        ui.onNodeWithText("Unirse al canal de voz").assertIsNotEnabled()
         ui.onNodeWithText("Canales").performClick()
         ui.onNodeWithText("Bandeja de salida").performClick()
         ui.onNodeWithText("Mensajes diferidos").assertIsDisplayed()
@@ -81,8 +84,7 @@ class OnboardingTest {
         ui.activityRule.scenario.recreate()
         ui.onNodeWithText("Mensajes diferidos").assertIsDisplayed()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.onNodeWithText("Chat del grupo").assertIsDisplayed()
-        ui.onNodeWithText("Crear grupo").assertIsDisplayed()
+        ui.onNodeWithText("Voz de ruta").assertIsDisplayed()
     }
 
     @Test

@@ -19,7 +19,7 @@ import android.os.Looper
 import android.os.Process
 import kotlin.concurrent.thread
 
-internal data class VoiceRoute(val microphone: String?, val speaker: String?)
+internal data class VoiceRoute(val microphone: String?, val speaker: String?, val bluetooth: Boolean = false)
 
 internal class VoiceAudio(
     private val context: Context,
@@ -190,9 +190,8 @@ internal class VoiceAudio(
     private fun chooseRoute() {
         if (!routed) return
         val choices = audio.availableCommunicationDevices
-        val preferred = choices.firstOrNull {
-            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+        val preferred = choices.firstOrNull { it.isBluetoothVoice } ?: choices.firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
         }
         val speaker = choices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
         runCatching {
@@ -204,9 +203,12 @@ internal class VoiceAudio(
 
     private fun reportRoute() {
         if (!running) return
+        val input = recorder?.routedDevice
+        val output = player?.routedDevice
         publishRoute(VoiceRoute(
-            recorder?.routedDevice?.productName?.toString(),
-            player?.routedDevice?.productName?.toString(),
+            input?.productName?.toString(),
+            output?.productName?.toString(),
+            input?.isBluetoothVoice == true && output?.isBluetoothVoice == true,
         ))
     }
 
@@ -241,3 +243,6 @@ internal class VoiceAudio(
         focus = null
     }
 }
+
+private val AudioDeviceInfo.isBluetoothVoice: Boolean
+    get() = type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || type == AudioDeviceInfo.TYPE_BLE_HEADSET

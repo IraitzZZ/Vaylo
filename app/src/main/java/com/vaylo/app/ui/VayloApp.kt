@@ -35,6 +35,7 @@ import com.vaylo.app.communication.NearbyStatus
 import com.vaylo.app.communication.WifiDirectSession
 import com.vaylo.app.communication.mesh.NeighborStatus
 import com.vaylo.app.Connections
+import com.vaylo.app.ui.group.VoiceControls
 import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
 
@@ -116,7 +117,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
         }
     }
     val groupOpen = hasSession || voice.phase.active
-    val inChat = section == Section.Group && tool == 0
+    val inChat = section == Section.Group && tool == 1
     val closeManagement = inChat && groupOpen && managingGroup
     BackHandler(enabled = tour == null && (profileOpen || closeManagement || tool > 0 || section != Section.Home)) {
         when {
@@ -245,9 +246,26 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                                 Section.Home -> HomeScreen(nav, book, log, profileName, status,
                                     messages, { section = it }, navigate)
                                 Section.Group -> when (tool) {
-                                    1 -> GroupPlans(mesh, book, ready, send)
-                                    2 -> Outbox(mesh, log)
-                                    3 -> LinkHistory(mesh, log)
+                                    0 -> {
+                                        VoiceControls(group, mesh.invitation)
+                                        var showConnection by rememberSaveable { mutableStateOf(false) }
+                                        if (groupOpen) {
+                                            SecondaryAction({ showConnection = !showConnection }) {
+                                                Text(if (showConnection) "Ocultar conexión e invitación" else "Invitar compañeros y gestionar conexión")
+                                            }
+                                        }
+                                        if (!groupOpen || showConnection) GroupControls(
+                                            mode = mode,
+                                            change = { mode = it },
+                                            meshActive = mesh.status.active || voice.phase.active,
+                                            nearbyState = nearbyState,
+                                            session = session,
+                                            onStart = { showConnection = true },
+                                        )
+                                    }
+                                    2 -> GroupPlans(mesh, book, ready, send)
+                                    3 -> Outbox(mesh, log)
+                                    4 -> LinkHistory(mesh, log)
                                 }
                                 Section.Road -> when (tool) {
                                     1 -> RoadSensors(ready, send, log)

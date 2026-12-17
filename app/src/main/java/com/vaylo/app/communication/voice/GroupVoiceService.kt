@@ -18,7 +18,6 @@ import com.vaylo.app.MainActivity
 import com.vaylo.app.R
 import com.vaylo.app.communication.mesh.ClusterSession
 import com.vaylo.app.communication.mesh.ClusterState
-import com.vaylo.app.communication.mesh.NeighborStatus
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,12 +43,35 @@ internal class VoiceGroup private constructor(private val app: Context) {
     private val mutableVoice = MutableStateFlow(GroupVoiceState())
     val voiceState = mutableVoice.asStateFlow()
     var service: GroupVoiceService? = null
+    private var previewRoom: UUID? = null
+    private var preview: VoicePresence? = null
     val mesh = ClusterSession(app) { next ->
         mutableMesh.value = next
-        if (voiceState.value.phase == VoicePhase.Running && next.neighbors.none { it.status == NeighborStatus.Connected }) {
+        if (!next.status.active) {
+            previewRoom = null
+            preview = null
+        }
+        if (voiceState.value.phase == VoicePhase.Running && !next.status.active) {
             service?.end(VoicePhase.LinkLost, keepMesh = true)
         }
     }
+
+    init {
+        mesh.voicePresenceObserver = observe@{ frame ->
+            val invitation = meshState.value.invitation ?: return@observe
+            val participant = mesh.participant ?: return@observe
+            val room = voiceRoom(invitation.code)
+            if (frame.room != room) return@observe
+            if (previewRoom != room) {
+                previewRoom = room
+                preview = VoicePresence(room, participant)
+            }
+            preview?.accept(frame, SystemClock.elapsedRealtime())
+        }
+    }
+
+    fun previewMembers(): List<VoiceMember> =
+        preview?.members(SystemClock.elapsedRealtime()).orEmpty()
 
     fun publish(state: GroupVoiceState) {
         mutableVoice.value = state
@@ -57,7 +79,7 @@ internal class VoiceGroup private constructor(private val app: Context) {
 
     fun start(code: String) {
         if (voiceState.value.phase.active || code.trim().length !in 6..32 ||
-            meshState.value.neighbors.none { it.status == NeighborStatus.Connected }
+            !meshState.value.status.active
         ) return
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             permissionDenied()
@@ -118,7 +140,7 @@ class GroupVoiceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == END) {
-            end()
+            end(keepMesh = true)
             return START_NOT_STICKY
         }
         if (cleaned || engine != null) return START_NOT_STICKY
@@ -135,7 +157,7 @@ class GroupVoiceService : Service() {
             val participant = group.mesh.participant
             val room = intent?.getStringExtra(ROOM)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             if (room == null || participant == null ||
-                group.meshState.value.neighbors.none { it.status == NeighborStatus.Connected }
+                !group.meshState.value.status.active
             ) {
                 end(VoicePhase.Failed)
                 return START_NOT_STICKY
@@ -143,7 +165,7 @@ class GroupVoiceService : Service() {
             ownsMesh = true
             open(room, participant)
         } catch (_: RuntimeException) {
-            end(VoicePhase.Failed)
+            end(VoicePhase.Failed, keepMesh = true)
         }
         return START_NOT_STICKY
     }
@@ -184,7 +206,7 @@ class GroupVoiceService : Service() {
                 }
             },
             publishRoute = { route -> group.publish(group.voiceState.value.copy(route = route)) },
-            onFailure = { end(VoicePhase.Failed) },
+            onFailure = { end(VoicePhase.Failed, keepMesh = true) },
         )
         engine = audio
         group.mesh.voiceReceiver = receive@{ ingress, frame ->

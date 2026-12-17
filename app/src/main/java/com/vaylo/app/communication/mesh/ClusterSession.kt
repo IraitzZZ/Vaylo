@@ -69,6 +69,7 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
     var participant: UUID? = null
         private set
     var voiceReceiver: ((String, VoiceFrame) -> Unit)? = null
+    var voicePresenceObserver: ((VoiceFrame) -> Unit)? = null
     private val pendingVoiceInput = AtomicInteger()
     private val voiceTransfers = mutableMapOf<Long, VoiceTransfer>()
     private val pendingAttempts = mutableMapOf<String, Any>()
@@ -382,6 +383,7 @@ internal class ClusterSession(context: Context, private val publish: (ClusterSta
                 voiceMain.post {
                     try {
                         if (epoch == run && neighbor(endpointId)?.status == NeighborStatus.Connected) {
+                            if (frame.presenceMuted != null) voicePresenceObserver?.invoke(frame)
                             voiceReceiver?.invoke(endpointId, frame)
                         }
                     } finally {

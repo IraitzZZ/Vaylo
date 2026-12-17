@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.1/downloads/Vaylo-Conduccion.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.2/downloads/Vaylo-Conduccion.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
@@ -34,7 +34,13 @@ Vaylo es una app para **viajar en moto, coche o furgoneta**. Guarda el recorrido
 
 <p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
-En **Inicio**, toca el menú de arriba a la izquierda para abrir **Navegador, Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas el menú lateral permanece abierto. En **Ajustes** puedes elegir tema, vehículo, voz y aviso de velocidad.
+En **Inicio**, toca el menú de arriba a la izquierda para abrir **Navegador, Grupo, Carretera, Rutas, Garaje y Sesión**. En **Grupo** se abre **Canal de voz**. Usa **Canales** para abrir el chat, Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas el menú lateral permanece abierto. En **Ajustes** puedes elegir tema, vehículo, voz y aviso de velocidad.
+
+### Voz con intercomunicadores
+
+1. Empareja el intercomunicador con el Bluetooth de tu móvil y activa el audio de llamadas.
+2. En **Grupo**, crea una invitación o escanea el QR de un compañero. Pulsa **Unirse al canal de voz**. Cada motorista entra desde su móvil.
+3. En **Voz de ruta** puedes ver quién está en el canal, silenciar el micrófono o el audio y comprobar qué dispositivos usa Android. La voz sigue activa al abrir el mapa de conducción o bloquear la pantalla.
 
 ### Navegación GPS y modo conducción
 
