@@ -10,6 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,6 +78,21 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
         if (direct) session.send(text) else group.mesh.send(text)
         Toast.makeText(context, "Envío iniciado · Entrega sin confirmar", Toast.LENGTH_SHORT).show()
     }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var sharePosition by remember { mutableStateOf(false) }
+    val sessionKey = if (direct) "direct" else mesh.invitation?.code
+    LaunchedEffect(sessionKey) { sharePosition = false }
+    val publishPosition by androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> {
+        if (direct) session.send(it) else group.mesh.send(it)
+    }
+    LaunchedEffect(sharePosition, ready, lifecycle) {
+        if (sharePosition && ready && lifecycle == Lifecycle.State.RESUMED) {
+            while (true) {
+                nav.fix?.point?.let { publishPosition("Posición GPS · " + it.coordinates()) }
+                kotlinx.coroutines.delay(30000)
+            }
+        }
+    }
     val status = when {
         direct -> "Wi-Fi Direct"
         neighbors == 1 -> "1 conectado"
@@ -117,7 +135,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 return@Box
             }
             if (nav.driving) {
-                DriveScreen(nav, messages, book, log, save)
+                DriveScreen(nav, messages, book, log, save, sharePosition)
                 return@Box
             }
             val navigate: (String) -> Unit = {
@@ -160,6 +178,14 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
             }
             NavigationFrame(
                 section = section,
+                mode = nav.mode,
+                drive = {
+                    section = Section.Map
+                    if (nav.destination == null || (nav.route != null && nav.settings.engine == "Vaylo")) {
+                        nav.start()
+                    }
+                },
+                openProfile = { profileOpen = true },
                 tool = tool,
                 detail = detail,
                 select = { destination ->
@@ -175,7 +201,8 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
             ) { frame ->
                 holder.SaveableStateProvider(section.name + "/" + tool) {
                     if (section == Section.Map) {
-                        MapScreen(nav, book, log, frame)
+                        MapScreen(nav, book, log, frame, messages, ready, sharePosition,
+                            setSharing = { sharePosition = it })
                     } else if (inChat) {
                         GroupChat(
                             modifier = frame,
@@ -211,6 +238,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                             notice()
                             when (section) {
                                 Section.Map -> Unit
+                                Section.Settings -> SettingsScreen(nav) { tour = TourMode.Setup }
                                 Section.Home -> HomeScreen(nav, book, log, profileName, status,
                                     messages, { section = it }, navigate)
                                 Section.Group -> when (tool) {

@@ -18,7 +18,7 @@ import com.vaylo.app.ui.Navigator
 import com.vaylo.app.ui.theme.VayloTheme
 
 class MainActivity : ComponentActivity() {
-    private val navigator by viewModels<Navigator>()
+    private val navigator by lazy { (application as VayloApplication).navigator }
     private val connections by viewModels<Connections>()
     private val profilePhoto by viewModels<ProfilePhoto>()
 
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            VayloTheme {
+            VayloTheme(appearance = navigator.settings.appearance) {
                 VayloApp(connections, profilePhoto, navigator)
             }
         }

@@ -117,7 +117,7 @@ private fun instruction(step: JSONObject, offset: Double, time: Double): Turn {
     return Turn(offset, action + if (road.isBlank()) "" else " por $road", arrow, time)
 }
 
-internal const val MAP_AGENT = "Vaylo/0.5.0 (Android, https://github.com/IraitzZZ/Vaylo)"
+internal const val MAP_AGENT = "Vaylo/0.6.0 (Android, https://github.com/IraitzZZ/Vaylo)"
 
 internal suspend fun calculateRoute(from: Point, to: Point): RoadRoute = withContext(Dispatchers.IO) {
     val url = "https://router.project-osrm.org/route/v1/driving/" + from.osrm() + ";" + to.osrm() +

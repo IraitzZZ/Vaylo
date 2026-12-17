@@ -2,6 +2,8 @@ package com.vaylo.app.ui
 
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +35,9 @@ internal fun NavigationFrame(
     select: (Section) -> Unit,
     selectTool: (Int) -> Unit,
     status: @Composable () -> Unit,
+    mode: String,
+    drive: () -> Unit,
+    openProfile: () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -46,26 +51,50 @@ internal fun NavigationFrame(
                     .verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Wordmark(Modifier.padding(12.dp))
-                Section.entries.forEach { item ->
-                    val group = when (item) {
-                        Section.Home -> "Viaje"
-                        Section.Group -> "Comunidad"
-                        Section.Routes -> "Organización"
-                        else -> null
+                Surface(shape = MaterialTheme.shapes.large, color = Color(0xFF21171E),
+                    contentColor = Color.White, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.background(Brush.horizontalGradient(listOf(
+                        Color(0xFF3B1824), Color(0xFF20171D)))).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Wordmark()
+                        PrimaryAction(drive) {
+                            Icon(painterResource(vehicleIcon(mode)), null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Conducir · " + mode, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    if (group != null) Text(group, Modifier.padding(12.dp, 8.dp),
-                        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                    NavigationDrawerItem(
-                        icon = { Icon(painterResource(item.icon), null) },
-                        label = { Text(item.label) },
-                        selected = section == item,
-                        onClick = {
-                            select(item)
-                            scope.launch { drawer.close() }
-                        },
-                    )
                 }
+                val groups = listOf(
+                    "Viaje" to listOf(Section.Home, Section.Map, Section.Routes),
+                    "Grupo" to listOf(Section.Group, Section.Road, Section.Session),
+                    "Tu espacio" to listOf(Section.Garage, Section.Settings),
+                )
+                groups.forEach { (title, items) ->
+                    Text(title, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
+                        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                    items.forEach { item ->
+                        NavigationDrawerItem(
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            icon = { Icon(painterResource(item.icon), null, Modifier.size(21.dp)) },
+                            label = { Text(item.label) },
+                            selected = section == item,
+                            shape = MaterialTheme.shapes.medium,
+                            onClick = {
+                                select(item)
+                                scope.launch { drawer.close() }
+                            },
+                        )
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                NavigationDrawerItem(
+                    icon = { Icon(painterResource(R.drawable.ic_profile), null) },
+                    label = { Text("Mi perfil") }, selected = false,
+                    onClick = {
+                        openProfile()
+                        scope.launch { drawer.close() }
+                    },
+                )
             }
         }
         val screen: @Composable () -> Unit = {

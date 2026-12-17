@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaylo.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
@@ -53,6 +53,8 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.car.app:app-projected:1.7.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")

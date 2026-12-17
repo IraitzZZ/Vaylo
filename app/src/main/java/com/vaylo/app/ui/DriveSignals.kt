@@ -1,10 +1,5 @@
 package com.vaylo.app.ui
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.LocationListener
-import android.location.LocationManager
 import android.media.AudioAttributes
 import android.os.SystemClock
 import android.net.ConnectivityManager
@@ -48,53 +43,40 @@ internal enum class Signal(val label: String) {
 
 @Composable
 internal fun gpsSignal(nav: Navigator, revision: Int): Signal {
-    val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val view = LocalView.current
-    val manager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
-    var state by remember { mutableStateOf(Signal.Searching) }
+    var state by remember { mutableStateOf(nav.locationState()) }
     DisposableEffect(owner, revision, nav.driving) {
-        val listener = LocationListener { nav.update(it) }
-        fun stop() {
-            manager.removeUpdates(listener)
-            nav.update(null)
-            view.keepScreenOn = false
-        }
-        fun start() {
-            view.keepScreenOn = nav.driving
-            state = when {
-                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
-                    PackageManager.PERMISSION_GRANTED -> Signal.Permission
-                !manager.hasProvider(LocationManager.GPS_PROVIDER) -> Signal.Missing
-                !manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> Signal.Disabled
-                else -> try {
-                    manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
-                    Signal.Searching
-                } catch (_: SecurityException) { Signal.Permission }
-            }
-        }
+        val subscriber = Any()
         val events = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> start()
-                Lifecycle.Event.ON_PAUSE -> stop()
+                Lifecycle.Event.ON_RESUME -> {
+                    nav.listen(subscriber)
+                    state = nav.locationState()
+                    view.keepScreenOn = nav.driving
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    nav.unlisten(subscriber)
+                    view.keepScreenOn = false
+                }
                 else -> Unit
             }
         }
         owner.lifecycle.addObserver(events)
         onDispose {
             owner.lifecycle.removeObserver(events)
-            stop()
+            nav.unlisten(subscriber)
+            view.keepScreenOn = false
         }
     }
     LaunchedEffect(nav) {
         while (true) {
             delay(1000)
-            nav.fix?.let {
-                if (SystemClock.elapsedRealtime() - it.elapsedRealtimeMillis > 10000) nav.update(null)
-            }
+            nav.expireFix()
+            state = nav.locationState()
         }
     }
-    return if (nav.fix != null) Signal.Active else state
+    return if (nav.fix != null) Signal.Active else if (state == Signal.Active) Signal.Searching else state
 }
 
 internal fun groupWarning(messages: List<RideMessage>, now: Long) = messages.lastOrNull {
@@ -109,11 +91,11 @@ internal fun driveVoice(nav: Navigator, message: RideMessage?, speeding: Boolean
     var ready by remember { mutableStateOf<TextToSpeech?>(null) }
     var unavailable by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(false) }
-    DisposableEffect(owner, nav.voice) {
+    DisposableEffect(owner, nav.voice, nav.carNavigationActive) {
         var alive = true
         var engine: TextToSpeech? = null
         unavailable = false
-        if (nav.voice) {
+        if (nav.voice && !nav.carNavigationActive) {
             engine = TextToSpeech(context) { status ->
                 context.mainExecutor.execute {
                     val speaker = engine

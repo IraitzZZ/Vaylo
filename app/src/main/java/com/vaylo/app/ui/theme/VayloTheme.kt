@@ -92,9 +92,9 @@ private val type = Typography().run {
 }
 
 @Composable
-fun VayloTheme(content: @Composable () -> Unit) {
+fun VayloTheme(appearance: String = "Sistema", content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) night else day,
+        colorScheme = if (appearance == "Oscuro" || (appearance == "Sistema" && isSystemInDarkTheme())) night else day,
         shapes = shapes,
         typography = type,
         content = content,

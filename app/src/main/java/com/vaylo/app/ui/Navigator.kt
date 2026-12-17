@@ -1,6 +1,11 @@
 package com.vaylo.app.ui
 
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import android.location.Location
 import android.os.SystemClock
 import androidx.compose.runtime.*
@@ -15,6 +20,7 @@ internal fun RideLog.vehicleType(id: String) = get("profile:" + id).firstOrNull(
 internal val Location.point get() = Point(latitude, longitude)
 
 internal class Navigator(app: Application) : AndroidViewModel(app) {
+    val settings = DashboardSettings(app)
     private val prefs = app.getSharedPreferences("navigation", 0)
     var mode by mutableStateOf(prefs.getString("mode", "Moto") ?: "Moto")
         private set
@@ -22,11 +28,17 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
         private set
     var limit by mutableIntStateOf(prefs.getInt(mode, 0))
         private set
+    var carNavigationActive by mutableStateOf(false)
     var driving by mutableStateOf(false)
         private set
     var started by mutableLongStateOf(0L)
         private set
     var distance by mutableDoubleStateOf(0.0)
+        private set
+    val track = mutableStateListOf<List<Point>>()
+    private val pendingTrack = mutableListOf<Point>()
+    private var newSegment = true
+    var trackRevision by mutableIntStateOf(0)
         private set
     var fix by mutableStateOf<Location?>(null)
         private set
@@ -42,6 +54,41 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
         private set
     var search by mutableStateOf<String?>(null)
     var following by mutableStateOf(true)
+    private val location = app.getSystemService(LocationManager::class.java)
+    private val locationOwners = mutableSetOf<Any>()
+    private val listener = LocationListener { update(it) }
+
+    fun locationState(): Signal = when {
+        getApplication<Application>().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED -> Signal.Permission
+        !location.hasProvider(LocationManager.GPS_PROVIDER) -> Signal.Missing
+        !location.isProviderEnabled(LocationManager.GPS_PROVIDER) -> Signal.Disabled
+        fix != null -> Signal.Active
+        else -> Signal.Searching
+    }
+
+    fun listen(owner: Any) {
+        locationOwners.add(owner)
+        if (locationState() !in listOf(Signal.Active, Signal.Searching)) return
+        try {
+            location.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0f, listener, Looper.getMainLooper())
+        } catch (_: SecurityException) {
+            update(null)
+        }
+    }
+
+    fun unlisten(owner: Any) {
+        if (locationOwners.remove(owner) && locationOwners.isEmpty()) {
+            location.removeUpdates(listener)
+            update(null)
+        }
+    }
+
+    fun expireFix() {
+        val current = fix ?: return
+        if (SystemClock.elapsedRealtime() - current.elapsedRealtimeMillis > 10000) update(null)
+    }
+
     private var anchor: Location? = null
     private var request: Job? = null
     private var lastRequest = -2000L
@@ -67,6 +114,10 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
     fun start() {
         started = System.currentTimeMillis()
         distance = 0.0
+        pendingTrack.clear()
+        track.clear()
+        trackRevision++
+        newSegment = true
         anchor = null
         following = true
         driving = true
@@ -132,6 +183,7 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
     fun update(value: Location?) {
         if (value == null || !value.hasAccuracy() || value.accuracy > 50 ||
             SystemClock.elapsedRealtime() - value.elapsedRealtimeMillis !in 0..10000L) {
+            archiveTrackSegment()
             fix = null
             anchor = null
             matching?.cancel()
@@ -143,6 +195,8 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
         if (!driving || value.accuracy > 25) return
         val last = anchor
         if (last == null || value.elapsedRealtimeMillis - last.elapsedRealtimeMillis > 15000L) {
+            archiveTrackSegment()
+            recordTrack(value.point)
             anchor = value
             return
         }
@@ -152,9 +206,36 @@ internal class Navigator(app: Application) : AndroidViewModel(app) {
             anchor = value
         } else if (dt > 0 && delta > max(4f, value.accuracy * .65f) && delta / dt < 85) {
             distance += delta
+            recordTrack(value.point)
             anchor = value
         }
     }
+
+    private fun archiveTrackSegment() {
+        if (pendingTrack.isEmpty()) return
+        track.add(pendingTrack.toList())
+        pendingTrack.clear()
+        if (track.size > 80) track.removeAt(0)
+        newSegment = true
+        trackRevision++
+    }
+
+    private fun recordTrack(point: Point) {
+        if (newSegment || pendingTrack.lastOrNull()?.distance(point)?.let { it >= 12 } == true) {
+            pendingTrack.add(point)
+            newSegment = false
+            if (pendingTrack.size > 2500) {
+                val last = pendingTrack.last()
+                val reduced = pendingTrack.filterIndexed { index, _ -> index % 2 == 0 }
+                pendingTrack.clear()
+                pendingTrack.addAll(reduced)
+                if (pendingTrack.last() != last) pendingTrack.add(last)
+            }
+            trackRevision++
+        }
+    }
+
+    fun trackSegments(): List<List<Point>> = track.toList() + listOf(pendingTrack.toList())
 
     val speed: Int? get() = fix?.takeIf { it.hasSpeed() }?.let { (it.speed * 3.6).roundToInt() }
 }

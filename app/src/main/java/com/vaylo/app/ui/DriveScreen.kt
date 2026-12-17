@@ -3,6 +3,9 @@ package com.vaylo.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -33,7 +36,7 @@ private val coral = Color(0xFFFF7184)
 
 @Composable
 internal fun DriveScreen(nav: Navigator, messages: List<RideMessage>, book: RideBook, log: RideLog,
-                         save: (RideBook) -> Unit) {
+                         save: (RideBook) -> Unit, sharing: Boolean) {
     var revision by remember { mutableIntStateOf(0) }
     val signal = gpsSignal(nav, revision)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -46,6 +49,7 @@ internal fun DriveScreen(nav: Navigator, messages: List<RideMessage>, book: Ride
         }
     }
     val elapsed = ((now - nav.started) / 1000).toInt().coerceAtLeast(0)
+    val peers = recentPositions(messages, now)
     val warning = groupWarning(messages, now)
     val speeding = nav.limit > 0 && (nav.speed ?: 0) > nav.limit
     val silent = driveVoice(nav, warning, speeding)
@@ -63,31 +67,12 @@ internal fun DriveScreen(nav: Navigator, messages: List<RideMessage>, book: Ride
                 Text("Sin internet · Mapa parcial", Modifier.align(Alignment.TopCenter)
                     .background(asphalt).padding(10.dp), color = Color.White)
             }
-            if (alert != null) {
-                Text(alert, Modifier.align(Alignment.TopCenter).fillMaxWidth().background(VayloRed)
-                    .padding(12.dp), color = Color.White, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+
         }
     }
     val dashboard: @Composable (Modifier) -> Unit = { size ->
         Column(size.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (signal == Signal.Active) {
-                    Icon(painterResource(vehicleIcon(nav.mode)), null, tint = coral)
-                    Text(nav.mode + " · GPS ±" + nav.fix?.accuracy?.roundToInt() + " m",
-                        Modifier.weight(1f), color = muted, style = MaterialTheme.typography.labelLarge)
-                } else GpsButton(signal, Modifier.weight(1f)) { revision++ }
-                FilledTonalIconButton(nav::toggleSpeech, modifier = Modifier.size(50.dp)) {
-                    Icon(painterResource(if (nav.voice && !silent) R.drawable.ic_sound else R.drawable.ic_mute),
-                        if (nav.voice) "Silenciar" else "Activar voz")
-                }
-                FilledIconButton({ exit = true }, modifier = Modifier.size(50.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = VayloRed, contentColor = Color.White)) {
-                    Icon(painterResource(R.drawable.ic_close), "Finalizar viaje")
-                }
-            }
             if (silent) Text("Voz en español no disponible", color = coral)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -141,16 +126,64 @@ internal fun DriveScreen(nav: Navigator, messages: List<RideMessage>, book: Ride
         }
     }
     Surface(Modifier.fillMaxSize(), color = asphalt, contentColor = Color.White) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (maxWidth > maxHeight) {
-                Row {
-                    dashboard(Modifier.width(minOf(400.dp, this@BoxWithConstraints.maxWidth * .48f)).fillMaxHeight())
-                    map(Modifier.weight(1f).fillMaxHeight())
+        val labels = listOf("Ruta", "Deportivo", "Seguimiento") + nav.settings.panels.map { it.name }
+        val pager = rememberPagerState { labels.size }
+        val scope = rememberCoroutineScope()
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (signal == Signal.Active) {
+                    Icon(painterResource(vehicleIcon(nav.mode)), null, tint = coral)
+                    Text(nav.mode + " · GPS ±" + nav.fix?.accuracy?.roundToInt() + " m",
+                        Modifier.weight(1f), color = muted, style = MaterialTheme.typography.labelLarge)
+                } else GpsButton(signal, Modifier.weight(1f)) { revision++ }
+                FilledTonalIconButton(nav::toggleSpeech, modifier = Modifier.size(50.dp)) {
+                    Icon(painterResource(if (nav.voice && !silent) R.drawable.ic_sound else R.drawable.ic_mute),
+                        if (nav.voice) "Silenciar" else "Activar voz")
                 }
-            } else {
-                Column {
-                    map(Modifier.weight(1f).fillMaxWidth())
-                    dashboard(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .58f))
+                FilledIconButton({ exit = true }, modifier = Modifier.size(50.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = VayloRed, contentColor = Color.White)) {
+                    Icon(painterResource(R.drawable.ic_close), "Finalizar viaje")
+                }
+            }
+
+            PrimaryScrollableTabRow(selectedTabIndex = pager.currentPage, edgePadding = 6.dp,
+                containerColor = asphalt, contentColor = Color.White) {
+                labels.forEachIndexed { index, label ->
+                    Tab(selected = pager.currentPage == index,
+                        onClick = { scope.launch { pager.animateScrollToPage(index) } },
+                        text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                }
+            }
+            if (alert != null) Text(alert, Modifier.fillMaxWidth().background(VayloRed).padding(7.dp),
+                color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+                when (page) {
+                    0 -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                        if (maxWidth > maxHeight) {
+                            val width = minOf(360.dp, maxWidth * .47f)
+                            Row {
+                                dashboard(Modifier.width(width).fillMaxHeight())
+                                map(Modifier.weight(1f).fillMaxHeight())
+                            }
+                        } else {
+                            val panelHeight = maxHeight * .52f
+                            Column {
+                                map(Modifier.weight(1f).fillMaxWidth())
+                                dashboard(Modifier.fillMaxWidth().heightIn(max = panelHeight))
+                            }
+                        }
+                    }
+                    1 -> DashboardPage(sportPanel, nav, elapsed, now, alert)
+                    2 -> StreetMap(nav, Modifier.fillMaxSize(), night = true, showTrack = true, peers = peers) {
+                        Surface(Modifier.align(Alignment.TopStart).padding(10.dp),
+                            color = asphalt, contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
+                            Text(meters(nav.distance) + " recorridos" +
+                                if (sharing) " · Compartiendo posición" else "", Modifier.padding(12.dp))
+                        }
+                    }
+                    else -> nav.settings.panels.getOrNull(page - 3)?.let {
+                        DashboardPage(it, nav, elapsed, now, alert)
+                    }
                 }
             }
         }

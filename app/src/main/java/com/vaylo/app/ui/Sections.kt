@@ -45,6 +45,7 @@ internal enum class Section(
         "Guarda un itinerario para consultarlo sin conexión. Compártelo con el grupo y marca cada parada al llegar."),
     Garage("Garaje", R.drawable.ic_motorcycle, R.drawable.garaje, "Cuida tu vehículo.",
         "Añade tu vehículo y actualiza el kilometraje. Registra el mantenimiento y consulta aquí cuándo toca la próxima revisión."),
+    Settings("Ajustes", R.drawable.ic_settings, R.drawable.seguridad, "", ""),
     Session("Sesión", R.drawable.ic_session, R.drawable.seguridad, "Tú decides qué compartir.",
         "Revisa los enlaces y el micrófono, pide ayuda al grupo o confirma que has llegado. Puedes cerrar la sesión y repetir esta guía aquí."),
 }
@@ -56,6 +57,7 @@ internal val Section.tools get() = when (this) {
     Section.Road -> listOf("Avisos", "Sensores y cobertura")
     Section.Routes -> listOf("Itinerarios", "Planificar", "Diario")
     Section.Garage -> listOf("Mantenimiento", "Consumo", "Equipo y perfil", "Diagnóstico")
+    Section.Settings -> listOf("Ajustes")
     Section.Session -> listOf("Privacidad y ayuda")
 }
 
@@ -95,7 +97,7 @@ internal fun RideCover(
 
 @Composable
 internal fun Tour(setupOnly: Boolean, finish: () -> Unit) {
-    val pages = if (setupOnly) emptyList() else Section.entries
+    val pages = if (setupOnly) emptyList() else Section.entries.filterNot { it == Section.Settings }
     val pageCount = pages.size + 2
     val pager = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()

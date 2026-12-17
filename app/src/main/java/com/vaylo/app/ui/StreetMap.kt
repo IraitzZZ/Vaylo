@@ -27,12 +27,17 @@ import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.TilesOverlay
 import java.io.File
+import com.vaylo.app.communication.RideMessage
 
 private val Point.geo get() = GeoPoint(lat, lon)
 
-private class StreetView(context: Context, private val nav: Navigator) : MapView(context) {
+internal class StreetView(context: Context, private val nav: Navigator, private val interactive: Boolean = true) : MapView(context) {
     private val density = resources.displayMetrics.density
     private val path = Polyline(this)
+    private val trail = mutableListOf<Polyline>()
+    private val groupMarkers = mutableListOf<Marker>()
+    private var groupPlaces = emptyList<Place>()
+    private var trailRevision = -1
     private val pin = Marker(this)
     private val gps = Marker(this)
     private var drawn: RoadRoute? = null
@@ -64,7 +69,7 @@ private class StreetView(context: Context, private val nav: Navigator) : MapView
         overlays.add(MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint) = false
             override fun longPressHelper(p: GeoPoint): Boolean {
-                if (nav.driving) return false
+                if (!interactive || nav.driving) return false
                 val point = Point(p.latitude, p.longitude)
                 nav.target(Place(point.coordinates(), point))
                 return true
@@ -78,10 +83,37 @@ private class StreetView(context: Context, private val nav: Navigator) : MapView
         return super.dispatchTouchEvent(event)
     }
 
-    fun render(route: RoadRoute?, place: Place?, here: Point?, follow: Boolean, night: Boolean) {
+    fun render(route: RoadRoute?, place: Place?, here: Point?, follow: Boolean, night: Boolean, showTrack: Boolean = false, peers: List<Place> = emptyList()) {
         if (night != dark) {
             overlayManager.tilesOverlay.setColorFilter(if (night) TilesOverlay.INVERT_COLORS else null)
             dark = night
+        }
+        val revision = if (showTrack) nav.trackRevision else -1
+        if (revision != trailRevision) {
+            overlays.removeAll(trail.toSet())
+            trail.clear()
+            if (showTrack) nav.trackSegments().filter { it.size > 1 }.forEach { segment ->
+                val trace = Polyline(this)
+                trace.outlinePaint.color = Color.rgb(32, 190, 217)
+                trace.outlinePaint.strokeWidth = 5 * density
+                trace.setPoints(segment.map { it.geo })
+                trail.add(trace)
+            }
+            overlays.addAll(overlays.indexOf(pin), trail)
+            trailRevision = revision
+        }
+        if (groupPlaces != peers) {
+            overlays.removeAll(groupMarkers.toSet())
+            groupMarkers.clear()
+            peers.forEach { place ->
+                groupMarkers.add(Marker(this).apply {
+                    position = place.point.geo
+                    title = place.title
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                })
+            }
+            overlays.addAll(overlays.indexOf(gps), groupMarkers)
+            groupPlaces = peers
         }
         gps.isEnabled = here != null
         if (here != null) gps.position = here.geo
@@ -115,21 +147,19 @@ private class StreetView(context: Context, private val nav: Navigator) : MapView
 }
 
 @Composable
-internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean, controls: @Composable BoxScope.() -> Unit) {
+internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean,
+                       showTrack: Boolean = false, peers: List<Place> = emptyList(), controls: @Composable BoxScope.() -> Unit) {
     val context = LocalContext.current.applicationContext
     val uri = LocalUriHandler.current
     Box(modifier) {
         AndroidView(
             factory = { activity ->
-                Configuration.getInstance().apply {
-                    userAgentValue = MAP_AGENT
-                    osmdroidBasePath = File(context.cacheDir, "osm").apply { mkdirs() }
-                    osmdroidTileCache = File(osmdroidBasePath, "tiles").apply { mkdirs() }
-                }
+                configureStreetMap(context)
                 StreetView(activity, nav)
             },
             modifier = Modifier.fillMaxSize(),
-            update = { it.render(nav.route, nav.destination, nav.fix?.point, nav.following, night) },
+            onRelease = { it.onDetach() },
+            update = { it.render(nav.route, nav.destination, nav.fix?.point, nav.following, night, showTrack, peers) },
         )
         Surface(onClick = { runCatching { uri.openUri("https://www.openstreetmap.org/copyright") } },
             modifier = Modifier.align(Alignment.BottomStart),
@@ -140,3 +170,25 @@ internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean, contr
         controls()
     }
 }
+
+internal fun configureStreetMap(context: Context) {
+    Configuration.getInstance().apply {
+        userAgentValue = MAP_AGENT
+        osmdroidBasePath = File(context.cacheDir, "osm").apply { mkdirs() }
+        osmdroidTileCache = File(osmdroidBasePath, "tiles").apply { mkdirs() }
+    }
+}
+
+internal fun recentPositions(messages: List<RideMessage>, now: Long): List<Place> = messages.asReversed()
+    .asSequence()
+    .filter { it.incoming && now - it.time in 0..90000L && it.text.startsWith("Posición GPS · ") }
+    .mapNotNull { message ->
+        val pair = message.text.substringAfter("Posición GPS · ").split(",", limit = 2)
+        val lat = pair.getOrNull(0)?.trim()?.toDoubleOrNull()
+        val lon = pair.getOrNull(1)?.trim()?.toDoubleOrNull()
+        if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) null
+        else Place(message.author, Point(lat, lon))
+    }
+    .distinctBy { it.title }
+    .take(16)
+    .toList()

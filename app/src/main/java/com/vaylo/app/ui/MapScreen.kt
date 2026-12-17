@@ -2,6 +2,7 @@ package com.vaylo.app.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.Context
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -25,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vaylo.app.R
 import com.vaylo.app.RideBook
+import com.vaylo.app.car.ProjectedLocationService
+import com.vaylo.app.communication.RideMessage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -53,19 +57,31 @@ internal fun GpsButton(signal: Signal, modifier: Modifier = Modifier, retry: () 
 }
 
 @Composable
-internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: Modifier) {
+internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: Modifier,
+                       messages: List<RideMessage>, ready: Boolean, sharing: Boolean,
+                       setSharing: (Boolean) -> Unit) {
     var revision by remember { mutableIntStateOf(0) }
     val signal = gpsSignal(nav, revision)
+    var confirmSharing by rememberSaveable { mutableStateOf(false) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10000)
+            now = System.currentTimeMillis()
+        }
+    }
+    val peers = recentPositions(messages, now)
     var settings by rememberSaveable { mutableStateOf(false) }
     var steps by rememberSaveable { mutableStateOf(false) }
     val route = nav.route
     val place = nav.destination
     val context = LocalContext.current
-    val night = isSystemInDarkTheme()
+    val night = nav.settings.appearance == "Oscuro" ||
+        (nav.settings.appearance == "Sistema" && isSystemInDarkTheme())
     val online = internetAvailable()
     val colors = MaterialTheme.colorScheme
     val map: @Composable (Modifier) -> Unit = { size ->
-        StreetMap(nav, size, night) {
+        StreetMap(nav, size, night, peers = peers) {
             Surface(onClick = { nav.search = "" }, modifier = Modifier.padding(12.dp).fillMaxWidth(),
                 shape = MaterialTheme.shapes.large, shadowElevation = 5.dp) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -116,6 +132,13 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
                     Icon(painterResource(R.drawable.ic_close), "Quitar destino")
                 }
             }
+            if (peers.isNotEmpty()) Hint("Posiciones recientes del grupo · " + peers.size)
+            if (ready || sharing) {
+                SecondaryAction({ if (sharing) setSharing(false) else confirmSharing = true }) {
+                    Text(if (sharing) "Dejar de compartir posición" else "Compartir posición con el grupo")
+                }
+                if (sharing) Hint("Ubicación compartida con el grupo mientras Vaylo esté en pantalla.")
+            }
             if (!online) Hint("Sin internet. El GPS sigue disponible. El mapa puede estar incompleto.")
             if (place == null) Hint("Busca una dirección o mantén pulsado el mapa. P guarda dónde has aparcado.")
             else {
@@ -126,28 +149,37 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
                         Spacer(Modifier.width(10.dp))
                         Text("Revisar indicaciones")
                     }
+                    SecondaryAction({
+                        val prepared = ProjectedLocationService.prepare(context)
+                        Toast.makeText(context, if (prepared) "Abre Vaylo en Android Auto e inicia la ruta"
+                            else "Android no pudo preparar el GPS", Toast.LENGTH_LONG).show()
+                    }, enabled = signal == Signal.Active) {
+                        Icon(painterResource(R.drawable.ic_car), null)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Preparar Android Auto")
+                    }
                 }
                 if (nav.guide?.offRoute == true) Hint("Estás fuera de la ruta calculada.")
                 nav.problem?.let { Text(it, color = colors.error) }
                 if (nav.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryAction({ nav.calculate() }, Modifier.weight(1f), nav.fix != null && !nav.loading) {
-                        Text(if (route == null) "Calcular ruta" else "Recalcular")
-                    }
-                    TextButton(onClick = {
-                        val point = place.point.coordinates().replace(" ", "")
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point"))
-                        runCatching { context.startActivity(intent) }.onFailure {
-                            Toast.makeText(context, "Instala OsmAnd u otro navegador", Toast.LENGTH_SHORT).show()
-                        }
-                    }) { Text("Otra app") }
+                SecondaryAction({ nav.calculate() }, enabled = nav.fix != null && !nav.loading) {
+                    Text(if (route == null) "Calcular con Vaylo" else "Recalcular con Vaylo")
+                }
+                if (nav.settings.engine != "OsmAnd") {
+                    TextButton({ openOsmAnd(context, place, nav.mode) }) { Text("Navegar con OsmAnd") }
                 }
             }
-            PrimaryAction(nav::start, enabled = !nav.loading && (place == null || route != null)) {
-                Icon(painterResource(R.drawable.ic_drive), null)
-                Spacer(Modifier.width(10.dp))
-                Text(if (route != null) "Iniciar navegación" else "Modo conducción")
+            if (place != null && nav.settings.engine == "OsmAnd") {
+                PrimaryAction({ openOsmAnd(context, place, nav.mode) }) { Text("Navegar con OsmAnd") }
+                if (route != null) SecondaryAction(nav::start) { Text("Iniciar ruta en Vaylo") }
+            } else {
+                PrimaryAction(nav::start, enabled = !nav.loading && (place == null || route != null)) {
+                    Icon(painterResource(R.drawable.ic_drive), null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (route != null) "Iniciar navegación" else "Modo conducción")
+                }
             }
+
         }
     }
     BoxWithConstraints(modifier) {
@@ -163,6 +195,12 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
             }
         }
     }
+    if (confirmSharing) AlertDialog(
+        onDismissRequest = { confirmSharing = false }, title = { Text("Compartir posición") },
+        text = { Text("Los miembros del grupo pueden ver tus coordenadas y retransmitirlas. Vaylo envía la posición cada 30 segundos si hay GPS y sigue en pantalla.") },
+        confirmButton = { TextButton({ setSharing(true); confirmSharing = false }, enabled = ready) { Text("Compartir") } },
+        dismissButton = { TextButton({ confirmSharing = false }) { Text("Cancelar") } },
+    )
     if (steps && route != null) RouteSteps(route) { steps = false }
     nav.search?.let { DestinationSearch(it, nav, book, log) }
     if (settings) DriveSettings(nav) { settings = false }
@@ -262,4 +300,23 @@ internal fun DriveSettings(nav: Navigator, close: () -> Unit) {
             Hint("Configura el viaje en parado. La guía necesita GPS preciso y Vaylo en pantalla. El mapa y las rutas nuevas necesitan internet.")
         }
     }, confirmButton = { TextButton(close) { Text("Listo") } })
+}
+
+internal fun openOsmAnd(context: Context, place: Place, mode: String) {
+    val profile = if (mode == "Moto") "motorcycle" else "car"
+    val uri = Uri.Builder().scheme("osmand.api").authority("navigate")
+        .appendQueryParameter("dest_lat", place.point.lat.toString())
+        .appendQueryParameter("dest_lon", place.point.lon.toString())
+        .appendQueryParameter("dest_name", place.title)
+        .appendQueryParameter("profile", profile)
+        .build()
+    for (app in listOf("net.osmand", "net.osmand.plus")) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(app))
+            return
+        } catch (_: android.content.ActivityNotFoundException) {
+            continue
+        }
+    }
+    Toast.makeText(context, "Instala OsmAnd y descarga el mapa de tu zona", Toast.LENGTH_LONG).show()
 }
