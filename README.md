@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.2/downloads/Vaylo-Conduccion.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/heads/main/downloads/Vaylo-Conduccion-0.6.2.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
