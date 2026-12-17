@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/IraitzZZ/Vaylo/releases/download/v0.3.0/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.3.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
@@ -109,7 +109,7 @@ En **Grupo → Canales → Bandeja de salida**, escribe el mensaje y pulsa **Dej
 
 ## Pruébala con alguien
 
-1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/releases/download/v0.3.0/Vaylo-debug.apk)
+1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.3.0/downloads/Vaylo-debug.apk)
 2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Escanear código QR** y apunta a la invitación. Conceded los permisos de dispositivos cercanos cuando Android los pida.
 3. **Enviad el primer mensaje.** Esperad a que aparezca el compañero conectado. Probad con algo sencillo como *«Nos vemos en el mirador»*.
 
