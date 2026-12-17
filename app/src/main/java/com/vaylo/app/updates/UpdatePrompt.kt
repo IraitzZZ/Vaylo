@@ -56,7 +56,7 @@ internal fun UpdatePrompt(updates: UpdateController, busy: Boolean) {
                             ))
                             error = "Permite que Vaylo instale actualizaciones, regresa y toca Instalar."
                         } else {
-                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", ready.file)
+                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", ready.file)
                             context.startActivity(Intent(Intent.ACTION_VIEW)
                                 .setDataAndType(uri, "application/vnd.android.package-archive")
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))

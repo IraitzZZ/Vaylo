@@ -125,8 +125,15 @@ class OnboardingTest {
         ui.runOnIdle { VoiceGroup.get(ui.activity).publish(GroupVoiceState()) }
         ui.onNodeWithText(meshAlias(participant)).assertDoesNotExist()
 
-        ui.onNodeWithContentDescription("Finalizar viaje").performClick()
-        ui.onNodeWithText("Salir sin guardar").performClick()
+        ui.onNodeWithContentDescription("Finalizar y guardar salida").performClick()
+        ui.onNodeWithText("Salida guardada").assertIsDisplayed()
+        ui.onNodeWithText("Compartir imagen").assertIsDisplayed()
+        ui.runOnIdle {
+            val payload = ui.activity.getSharedPreferences("vaylo", 0).getString("book", null)!!
+            val ride = RideBook.decode(payload).motorcycleRides.single()
+            assertEquals(0, ride.distanceMeters)
+        }
+        ui.onNodeWithText("Cerrar").performClick()
         ui.runOnIdle {
             assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, ui.activity.requestedOrientation)
             assertTrue(ui.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON == 0)

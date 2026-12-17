@@ -191,7 +191,7 @@ internal fun MapScreen(nav: Navigator, book: RideBook, log: RideLog, modifier: M
     }
     if (confirmSharing) AlertDialog(
         onDismissRequest = { confirmSharing = false }, title = { Text("Compartir posición") },
-        text = { Text("Los miembros del grupo pueden ver tus coordenadas y retransmitirlas. Vaylo envía la posición cada 30 segundos si hay GPS y sigue en pantalla.") },
+        text = { Text("Los miembros del grupo pueden ver tus coordenadas y retransmitirlas. Vaylo envía la posición cada 15 segundos si hay GPS y sigue en pantalla.") },
         confirmButton = { TextButton({ setSharing(true); confirmSharing = false }, enabled = ready) { Text("Compartir") } },
         dismissButton = { TextButton({ confirmSharing = false }) { Text("Cancelar") } },
     )

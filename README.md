@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.5/downloads/Vaylo-Conduccion-0.6.5.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.6/downloads/Vaylo-Conduccion-0.6.6.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
@@ -38,7 +38,7 @@ En móvil, la barra inferior abre **Inicio**, **Mapa**, **Voz** y **Rutas**. En 
 
 ### Actualizaciones de Vaylo Conducción
 
-Instala una vez la versión 0.6.5 o posterior. A partir de ahí, Vaylo busca y descarga las nuevas versiones de GitHub cuando la app está abierta y la navegación está inactiva. Cuando el APK está listo, toca **Instalar** y confirma en Android. En la primera actualización, Android puede pedir permiso para instalar aplicaciones desde Vaylo.
+Desde la versión 0.6.6, Android programa la búsqueda y descarga de nuevas versiones de GitHub también en segundo plano. Con la app abierta y la navegación inactiva, Vaylo comprueba si hay una actualización lista. Cuando el APK está listo, toca **Instalar** y confirma en Android. En la primera actualización, Android puede pedir permiso para instalar aplicaciones desde Vaylo.
 
 ### Voz con intercomunicadores
 
@@ -50,12 +50,12 @@ Instala una vez la versión 0.6.5 o posterior. A partir de ahí, Vaylo busca y d
 
 1. En **Inicio** toca el selector de vehículo para cambiar de moto a coche o furgoneta, configurar el aviso personal de velocidad y activar la voz. Repasa la lista de comprobaciones antes de salir.
 2. En **Mapa** permite la ubicación precisa. Busca una dirección o coordenadas, o mantén pulsado el mapa de OpenStreetMap. Pulsa **Calcular ruta** y **Ver indicaciones**.
-3. Pulsa **Iniciar navegación** o usa **Modo conducción** desde Inicio para un viaje libre. El móvil abre el mapa a pantalla completa en horizontal, con los próximos giros, la llegada estimada y la velocidad GPS. El panel **Grupo de voz** muestra los alias y el estado del micrófono de quienes tienen esta versión y están en tu canal. Toca el panel para gestionar el canal o usa el botón del micrófono para silenciarte. Usa la X para terminar y guardar el resumen en Perfil.
+3. Pulsa **Iniciar navegación** o usa **Modo conducción** desde Inicio para un viaje libre. El móvil abre el mapa a pantalla completa en horizontal, con los próximos giros, la llegada estimada y la velocidad GPS. El panel **Grupo de voz** muestra los alias y el estado del micrófono de quienes tienen esta versión y están en tu canal. Toca el panel para gestionar el canal o usa el botón del micrófono para silenciarte. Al pulsar la X, Vaylo guarda la salida en Perfil y abre el resumen de distancia, duración y velocidad media. Desde el resumen puedes compartir una imagen con WhatsApp, Instagram u otra app compatible.
 4. En el mapa, el botón **P** guarda la posición de aparcamiento por tipo de vehículo en el teléfono. Toca el buscador para recuperarla o borrarla.
 
 En el modo conducción, abre **Cuadros** para cambiar entre **Ruta**, **Deportivo**, **Seguimiento** y tus cuadros guardados. Crea y ordena hasta seis indicadores por cuadro en **Ajustes → Mis cuadros**. En **Seguimiento** puedes ver el trazado de la salida y las posiciones recientes compartidas por el grupo.
 
-En el **Mapa**, **Compartir posición con el grupo** envía tus coordenadas cada 30 segundos mientras la app está visible, si el grupo sigue conectado y hay GPS. Puedes apagarlo desde el mismo botón. Los miembros del grupo pueden recibir y retransmitir esas coordenadas.
+En el **Mapa**, **Compartir posición con el grupo** envía tus coordenadas cada 15 segundos mientras la app está visible, si el grupo sigue conectado y hay GPS. También puedes activarlo desde el panel de conducción. Los compañeros que compartan su posición aparecen con su alias en el mapa. Los miembros del grupo pueden recibir y retransmitir esas coordenadas.
 
 ### Android Auto
 

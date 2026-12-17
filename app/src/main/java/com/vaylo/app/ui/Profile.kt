@@ -142,12 +142,15 @@ internal fun ProfileScreen(
                 if (book.motorcycleRides.isEmpty()) Hint("Tus salidas registradas aparecerán aquí.")
             }
             items(book.motorcycleRides, key = { it.id }) { ride ->
+                var summary by rememberSaveable { mutableStateOf(false) }
+                if (summary) RideSummary(ride, saved = false) { summary = false }
                 val date = remember(ride.recordedAt) {
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ride.recordedAt))
                 }
                 Panel(date) {
                     Text(listOfNotNull(ride.type, ride.vehicleName, ride.durationSeconds?.let { durationLabel(it) }).joinToString(" · "))
-                    ride.distanceKm?.let { Hint("${number.format(it)} km") }
+                    ride.distanceLabel()?.let { Hint(it) }
+                    TextButton({ summary = true }) { Text("Ver y compartir resumen") }
                     Delete("esta salida") { save(book.copy(motorcycleRides = book.motorcycleRides - ride)) }
                 }
             }

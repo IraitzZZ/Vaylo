@@ -31,12 +31,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.vaylo.app.R
 import com.vaylo.app.ui.PrimaryAction
 import com.vaylo.app.ui.SecondaryAction
 import com.vaylo.app.communication.mesh.GroupInvite
+
+class InviteScannerActivity : CaptureActivity()
 
 @Composable
 internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
@@ -48,7 +51,14 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
         val scanned = result.contents
         if (scanned != null) {
             val invite = GroupInvite.fromQr(scanned)
-            if (invite == null) invalid = true else start(invite, false)
+            if (invite == null) {
+                codeEntry = true
+                invalid = true
+            } else {
+                codeEntry = false
+                invalid = false
+                start(invite, false)
+            }
         }
     }
     PrimaryAction(onClick = { start(GroupInvite.create(), true) }, modifier = Modifier.fillMaxWidth()) {
@@ -58,13 +68,14 @@ internal fun GroupInvitationEntry(start: (GroupInvite, Boolean) -> Unit) {
     }
     SecondaryAction(
         onClick = {
-            codeEntry = true
+            codeEntry = false
             invalid = false
             scanner.launch(ScanOptions().apply {
                 setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 setPrompt(prompt)
                 setBeepEnabled(false)
-                setOrientationLocked(false)
+                setCaptureActivity(InviteScannerActivity::class.java)
+                setOrientationLocked(true)
             })
         },
         modifier = Modifier.fillMaxWidth(),

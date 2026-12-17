@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vaylo.app.MotorcycleRide
 import com.vaylo.app.R
-import com.vaylo.app.RideBook
 import com.vaylo.app.communication.RideMessage
 import com.vaylo.app.communication.mesh.GroupInvite
 import com.vaylo.app.communication.mesh.meshAlias
@@ -42,21 +41,34 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 internal fun DriveScreen(
-    nav: Navigator, messages: List<RideMessage>, book: RideBook, log: RideLog,
-    save: (RideBook) -> Unit, sharing: Boolean,
+    nav: Navigator, messages: List<RideMessage>,
+    finishRide: (MotorcycleRide) -> Unit, sharing: Boolean, canShare: Boolean, setSharing: (Boolean) -> Unit,
     group: VoiceGroup, voice: GroupVoiceState, invitation: GroupInvite?,
 ) {
     var revision by remember { mutableIntStateOf(0) }
     val signal = gpsSignal(nav, revision)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var exit by rememberSaveable { mutableStateOf(false) }
+    var confirmSharing by rememberSaveable { mutableStateOf(false) }
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
     var view by rememberSaveable { mutableStateOf("route") }
     val boards = listOf("route" to "Ruta", sportPanel.id to sportPanel.name, "track" to "Seguimiento") +
         nav.settings.panels.map { it.id to it.name }
     val board = boards.firstOrNull { it.first == view } ?: boards.first()
+    fun finish() {
+        if (!nav.driving) return
+        val distance = nav.distance.roundToInt()
+        finishRide(MotorcycleRide(
+            recordedAt = nav.started,
+            distanceKm = (distance / 1000.0).roundToInt(),
+            vehicleName = null,
+            id = "drive-${nav.started}",
+            type = nav.mode,
+            durationSeconds = ((System.currentTimeMillis() - nav.started) / 1000).toInt().coerceAtLeast(0),
+            distanceMeters = distance,
+        ))
+    }
     BackHandler {
-        if (board.first == "route") exit = true else view = "route"
+        if (board.first == "route") finish() else view = "route"
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -82,7 +94,7 @@ internal fun DriveScreen(
         BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
             val landscape = maxWidth > maxHeight && maxWidth >= 510.dp
             val voiceWidth = (maxWidth * .30f).coerceIn(180.dp, 320.dp)
-            val voiceHeight = maxHeight * .35f
+            val voiceHeight = maxHeight * .42f
             val route: @Composable (Modifier) -> Unit = { modifier ->
                 DriveMap(nav, modifier, signal, elapsed, now, alert, speeding, peers) { revision++ }
             }
@@ -123,10 +135,16 @@ internal fun DriveScreen(
                     if (nav.voice) "Silenciar indicaciones" else "Activar indicaciones",
                     nav::toggleSpeech,
                 )
-                DriveButton(R.drawable.ic_close, "Finalizar viaje", { exit = true }, color = coral)
+                DriveButton(R.drawable.ic_close, "Finalizar y guardar salida", ::finish, color = coral)
             }
             val voicePanel: @Composable (Modifier) -> Unit = { modifier ->
-                DriveVoicePanel(voice, modifier, { voiceOpen = true }) { group.service?.mute(!voice.micMuted) }
+                DriveVoicePanel(
+                    voice, modifier, { voiceOpen = true },
+                    mute = { group.service?.mute(!voice.micMuted) },
+                    audio = { group.service?.deafen(!voice.deafened) },
+                    sharing = sharing, canShare = canShare, peers = peers.size,
+                    share = { if (sharing) setSharing(false) else confirmSharing = true },
+                )
             }
             if (landscape) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,31 +184,16 @@ internal fun DriveScreen(
         confirmButton = { TextButton({ voiceOpen = false }) { Text("Listo") } },
     )
 
-    if (exit) {
-        val vehicles = book.garage.filter { log.vehicleType(it.id) == nav.mode }
-        var chosen by rememberSaveable { mutableIntStateOf(0) }
-        AlertDialog(onDismissRequest = { exit = false }, title = { Text("Finalizar viaje") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(nav.mode + " · " + durationLabel(elapsed) + " · " + meters(nav.distance),
-                        style = MaterialTheme.typography.titleMedium)
-                    Hint("Distancia aproximada por GPS en primer plano. Se guarda en el perfil en kilómetros enteros.")
-                    if (vehicles.isNotEmpty()) {
-                        val options = listOf("Sin asociar") + vehicles.mapIndexed { i, v -> (i+1).toString() + " · " + v.name }
-                        VehicleOptions(options, options[chosen]) { chosen = options.indexOf(it) }
-                    }
-                    SecondaryAction({ nav.finish() }) { Text("Salir sin guardar") }
-                }
-            },
-            confirmButton = {
-                TextButton({
-                    save(book.record(MotorcycleRide(nav.started, (nav.distance / 1000).roundToInt(),
-                        vehicles.getOrNull(chosen - 1)?.name, type = nav.mode, durationSeconds = elapsed)))
-                    nav.finish()
-                }) { Text("Guardar salida") }
-            },
-            dismissButton = { TextButton({ exit = false }) { Text("Continuar") } })
-    }
+    if (confirmSharing) AlertDialog(
+        onDismissRequest = { confirmSharing = false },
+        title = { Text("Compartir posición con el grupo") },
+        text = { Text("Tus compañeros podrán ver tu posición en su mapa mientras Vaylo esté en pantalla.") },
+        confirmButton = {
+            TextButton({ setSharing(true); confirmSharing = false }, enabled = canShare) { Text("Compartir") }
+        },
+        dismissButton = { TextButton({ confirmSharing = false }) { Text("Cancelar") } },
+    )
+
 }
 
 @Composable
@@ -264,7 +267,10 @@ private fun DriveMap(
 }
 
 @Composable
-private fun DriveVoicePanel(voice: GroupVoiceState, modifier: Modifier, manage: () -> Unit, mute: () -> Unit) {
+private fun DriveVoicePanel(
+    voice: GroupVoiceState, modifier: Modifier, manage: () -> Unit, mute: () -> Unit, audio: () -> Unit,
+    sharing: Boolean, canShare: Boolean, peers: Int, share: () -> Unit,
+) {
     Surface(modifier, color = panelColor, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
         val active = voice.phase == VoicePhase.Running
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -282,12 +288,32 @@ private fun DriveVoicePanel(voice: GroupVoiceState, modifier: Modifier, manage: 
                         }, color = if (active) mint else muted, style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                if (active) DriveButton(
-                    if (voice.micMuted) R.drawable.ic_mic_off else R.drawable.ic_mic,
-                    if (voice.micMuted) "Activar micrófono" else "Silenciar micrófono",
-                    mute, if (voice.micMuted) coral else mint,
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (active) {
+                    DriveButton(
+                        if (voice.micMuted) R.drawable.ic_mic_off else R.drawable.ic_mic,
+                        if (voice.micMuted) "Activar micrófono" else "Silenciar micrófono",
+                        mute, if (voice.micMuted) coral else mint,
+                    )
+                    DriveButton(
+                        if (voice.deafened) R.drawable.ic_mute else R.drawable.ic_sound,
+                        if (voice.deafened) "Activar audio del grupo" else "Silenciar audio del grupo",
+                        audio, if (voice.deafened) coral else mint,
+                    )
+                } else {
+                    DriveButton(R.drawable.ic_mic, "Abrir canal de voz", manage)
+                }
+                if (sharing || canShare) DriveButton(
+                    R.drawable.ic_locate,
+                    if (sharing) "Dejar de compartir posición" else "Compartir posición con el grupo",
+                    share, if (sharing) mint else Color.White,
                 )
             }
+            if (sharing || peers > 0) Text(
+                if (sharing) "Ubicación compartida · $peers en el mapa" else "$peers en el mapa",
+                color = muted, style = MaterialTheme.typography.labelMedium,
+            )
             if (active) {
                 HorizontalDivider(color = muted.copy(alpha = .23f))
                 LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(5.dp)) {

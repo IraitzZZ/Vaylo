@@ -61,6 +61,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
     var book by remember {
         mutableStateOf(prefs.getString("book", null)?.let(RideBook::decode) ?: RideBook())
     }
+    var rideSummary by rememberSaveable { mutableStateOf<String?>(null) }
     val save: (RideBook) -> Unit = {
         prefs.edit().putString("book", it.encode()).apply()
         book = it
@@ -91,11 +92,15 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
     val publishPosition by androidx.compose.runtime.rememberUpdatedState<(String) -> Unit> {
         if (direct) session.send(it) else group.mesh.send(it)
     }
-    LaunchedEffect(sharePosition, ready, lifecycle) {
-        if (sharePosition && ready && lifecycle == Lifecycle.State.RESUMED) {
+    val hasFix = nav.fix != null
+    val canSendPosition by androidx.compose.runtime.rememberUpdatedState(ready)
+    LaunchedEffect(sessionKey, sharePosition, lifecycle, hasFix) {
+        if (sharePosition && hasFix && lifecycle == Lifecycle.State.RESUMED) {
             while (true) {
-                nav.fix?.point?.let { publishPosition("Posición GPS · " + it.coordinates()) }
-                kotlinx.coroutines.delay(30000)
+                if (canSendPosition) {
+                    nav.fix?.point?.let { publishPosition("Posición GPS · " + it.coordinates()) }
+                }
+                kotlinx.coroutines.delay(15000)
             }
         }
     }
@@ -141,8 +146,22 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav:
                 return@Box
             }
             if (nav.driving) {
-                DriveScreen(nav, messages, book, log, save, sharePosition, group, voice, mesh.invitation)
+                DriveScreen(
+                    nav, messages,
+                    finishRide = { ride ->
+                        val vehicle = book.garage.singleOrNull { log.vehicleType(it.id) == ride.type }
+                        save(book.record(ride.copy(vehicleName = vehicle?.name)))
+                        rideSummary = ride.id
+                        nav.finish()
+                    },
+                    sharing = sharePosition, canShare = ready,
+                    setSharing = { sharingSession = if (it) sessionKey else null },
+                    group = group, voice = voice, invitation = mesh.invitation,
+                )
                 return@Box
+            }
+            book.motorcycleRides.firstOrNull { it.id == rideSummary }?.let { ride ->
+                RideSummary(ride) { rideSummary = null }
             }
             val navigate: (String) -> Unit = {
                 nav.search = it

@@ -1,7 +1,12 @@
 package com.vaylo.app.ui
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.*
@@ -43,6 +48,7 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
     private val trail = mutableListOf<Polyline>()
     private val groupMarkers = mutableListOf<Marker>()
     private var groupPlaces = emptyList<Place>()
+    private val groupIcons = mutableMapOf<String, BitmapDrawable>()
     private var trailRevision = -1
     private val pin = Marker(this)
     private val gps = Marker(this)
@@ -112,10 +118,12 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
         if (groupPlaces != peers) {
             overlays.removeAll(groupMarkers.toSet())
             groupMarkers.clear()
+            groupIcons.keys.retainAll(peers.map { it.title }.toSet())
             peers.forEach { place ->
                 groupMarkers.add(Marker(this).apply {
                     position = place.point.geo
                     title = place.title
+                    icon = groupIcons.getOrPut(place.title) { groupIcon(place.title) }
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 })
             }
@@ -151,6 +159,39 @@ internal class StreetView(context: Context, private val nav: Navigator, private 
         locked = follow && here != null
         invalidate()
     }
+    fun showGroup(peers: List<Place>) {
+        val points = (peers.map { it.point } + listOfNotNull(nav.fix?.point)).distinct().map { it.geo }
+        if (points.isEmpty() || width == 0 || height == 0) return
+        nav.following = false
+        if (points.size == 1) {
+            controller.setZoom(16.0)
+            controller.setCenter(points.first())
+        } else {
+            zoomToBoundingBox(BoundingBox.fromGeoPoints(points), false, minOf(width, height) / 5,
+                17.0, null)
+        }
+    }
+
+    private fun groupIcon(name: String): BitmapDrawable {
+        val label = name.take(22)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 12 * density
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val width = (paint.measureText(label) + 16 * density).toInt().coerceAtLeast(24)
+        val bitmap = Bitmap.createBitmap(width, (38 * density).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        paint.color = Color.rgb(16, 23, 34)
+        canvas.drawRoundRect(0f, 0f, canvas.width.toFloat(), 24 * density, 6 * density, 6 * density, paint)
+        paint.color = Color.WHITE
+        paint.textAlign = Paint.Align.CENTER
+        canvas.drawText(label, canvas.width / 2f, 16 * density, paint)
+        canvas.drawCircle(canvas.width / 2f, 31 * density, 6 * density, paint)
+        paint.color = Color.rgb(25, 173, 132)
+        canvas.drawCircle(canvas.width / 2f, 31 * density, 4 * density, paint)
+        return BitmapDrawable(resources, bitmap)
+    }
+
 }
 
 @Composable
@@ -159,12 +200,12 @@ internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean,
                        zoomButtons: Boolean = false, controls: @Composable BoxScope.() -> Unit) {
     val context = LocalContext.current.applicationContext
     val uri = LocalUriHandler.current
-    var zoomView by remember { mutableStateOf<StreetView?>(null) }
+    var streetView by remember { mutableStateOf<StreetView?>(null) }
     Box(modifier) {
         AndroidView(
             factory = { activity ->
                 configureStreetMap(context)
-                StreetView(activity, nav).also { if (zoomButtons) zoomView = it }
+                StreetView(activity, nav).also { streetView = it }
             },
             modifier = Modifier.fillMaxSize(),
             onRelease = { it.onDetach() },
@@ -178,13 +219,22 @@ internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean,
         }
         if (zoomButtons) {
             Column(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 64.dp)) {
-                FilledTonalIconButton({ zoomView?.controller?.zoomIn() }, Modifier.size(48.dp)) {
+                if (peers.isNotEmpty()) FilledTonalIconButton({ streetView?.showGroup(peers) }, Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_group), "Ver compañeros en el mapa")
+                }
+                FilledTonalIconButton({ streetView?.controller?.zoomIn() }, Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_plus), "Acercar mapa")
                 }
-                FilledTonalIconButton({ zoomView?.controller?.zoomOut() }, Modifier.size(48.dp)) {
+                FilledTonalIconButton({ streetView?.controller?.zoomOut() }, Modifier.size(48.dp)) {
                     Text("−", style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { contentDescription = "Alejar mapa" })
                 }
+            }
+        }
+        if (!zoomButtons && peers.isNotEmpty()) {
+            FilledTonalIconButton({ streetView?.showGroup(peers) },
+                Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_group), "Ver compañeros en el mapa")
             }
         }
         controls()

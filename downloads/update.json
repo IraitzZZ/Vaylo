@@ -1,7 +1,7 @@
 {
   "packageName": "com.vaylo.app.drivepreview",
-  "version": "0.6.5",
-  "versionCode": 10,
-  "sha256": "051b2f5bf755cd43f120fcc87a8e59217e5a6804ff7b31f123eeeda4472ab991",
-  "bytes": 35103409
+  "version": "0.6.6",
+  "versionCode": 11,
+  "sha256": "24645f4e77eed4fe6814acced3ad1f9be291f84b1a184a9ac00e0aa196b6cbe3",
+  "bytes": 37734488
 }
