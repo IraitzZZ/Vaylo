@@ -27,3 +27,12 @@ Las rutas se obtienen mediante solicitudes manuales al [servidor de demostració
 ## Android Auto
 
 Android Auto usa la biblioteca AndroidX Car App 1.7.0. El servicio de proyección consume la ruta calculada en el teléfono y dibuja el mapa en la superficie del host. El botón **Usar pantalla del coche** inicia un servicio de ubicación visible para mantener el GPS con el teléfono bloqueado. Si la ruta no se inicia en el coche en diez minutos, el servicio se detiene. Puedes detenerlo desde su notificación. Para desarrollo, consulta la [guía de Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu).
+
+## Publicar una actualización en GitHub
+
+Compila con `./gradlew :app:assembleGithub`. Esta variante usa el paquete y el certificado de Vaylo Conducción. Usa el mismo almacén de claves de las publicaciones anteriores. Conserva una copia privada para las próximas versiones.
+
+1. Incrementa `versionCode` y `versionName` en el módulo `app`.
+2. Ejecuta `python3 scripts/prepare-github-update.py app/build/outputs/apk/github/app-github.apk /ruta/a/android-sdk/build-tools/35.0.0`. El script verifica la firma registrada y prepara el APK y el índice `downloads/update.json`.
+3. Confirma los archivos en Git, incluyendo el APK con `git add -f` porque la extensión está ignorada. Crea la etiqueta `v<versionName>` en ese commit.
+4. Sube la rama principal y la etiqueta en una sola operación atómica. La app lee el índice desde la rama principal y descarga el APK desde la etiqueta. Conserva ambos archivos hasta que estén disponibles juntos.

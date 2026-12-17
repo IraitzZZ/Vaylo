@@ -22,11 +22,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.vaylo.app.ui.VayloApp
 import com.vaylo.app.ui.Navigator
 import com.vaylo.app.ui.theme.VayloTheme
+import com.vaylo.app.updates.UpdateController
+import com.vaylo.app.updates.UpdatePrompt
 
 class MainActivity : ComponentActivity() {
     private val navigator by lazy { (application as VayloApplication).navigator }
     private val connections by viewModels<Connections>()
     private val profilePhoto by viewModels<ProfilePhoto>()
+    private val updates by viewModels<UpdateController>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
             }
             VayloTheme(appearance = navigator.settings.appearance) {
                 VayloApp(connections, profilePhoto, navigator)
+                UpdatePrompt(updates, navigator.driving || navigator.carNavigationActive)
             }
         }
     }

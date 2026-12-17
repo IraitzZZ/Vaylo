@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.4/downloads/Vaylo-Conduccion-0.6.4.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.6.5/downloads/Vaylo-Conduccion-0.6.5.apk"><strong>↓ Probar Vaylo Conducción</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
@@ -35,6 +35,10 @@ Vaylo es una app para **viajar en moto, coche o furgoneta**. Guarda el recorrido
 <p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
 En móvil, la barra inferior abre **Inicio**, **Mapa**, **Voz** y **Rutas**. En **Más** están **Avisos**, **Garaje**, **Sesión y ayuda** y **Ajustes**. En pantallas anchas, estos destinos aparecen en el menú lateral. Las opciones de cada sección están a la vista debajo del título.
+
+### Actualizaciones de Vaylo Conducción
+
+Instala una vez la versión 0.6.5 o posterior. A partir de ahí, Vaylo busca y descarga las nuevas versiones de GitHub cuando la app está abierta y la navegación está inactiva. Cuando el APK está listo, toca **Instalar** y confirma en Android. En la primera actualización, Android puede pedir permiso para instalar aplicaciones desde Vaylo.
 
 ### Voz con intercomunicadores
 

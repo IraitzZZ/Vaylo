@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaylo.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.6.4"
+        versionCode = 10
+        versionName = "0.6.5"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
@@ -24,6 +24,13 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             manifestPlaceholders["appLabel"] = "Vaylo Pruebas"
+        }
+        create("github") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("debug")
+            applicationIdSuffix = ".drivepreview"
+            versionNameSuffix = "-conduccion"
+            manifestPlaceholders["appLabel"] = "Vaylo Conducción"
         }
     }
 
