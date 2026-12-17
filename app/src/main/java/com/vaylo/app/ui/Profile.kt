@@ -61,6 +61,7 @@ internal fun ProfileScreen(
     name: String,
     saveName: (String) -> Unit,
     photo: ProfilePhoto,
+    log: RideLog,
     book: RideBook,
     save: (RideBook) -> Unit,
     close: () -> Unit,
@@ -90,17 +91,19 @@ internal fun ProfileScreen(
             item("stats") {
                 Panel("Tu actividad") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProfileStat("Salidas en moto", number.format(book.motorcycleRides.size), Modifier.weight(1f))
+                        ProfileStat("En moto", number.format(book.motorcycleRides.count { it.type == "Moto" }), Modifier.weight(1f))
                         ProfileStat("Km registrados", number.format(book.recordedRideKm), Modifier.weight(1f))
-                        ProfileStat("Rutas guardadas", number.format(book.trips.size), Modifier.weight(1f))
+                        ProfileStat("En coche", number.format(book.motorcycleRides.count { it.type == "Coche" }), Modifier.weight(1f))
                     }
+                    Hint("Furgoneta · " + book.motorcycleRides.count { it.type == "Furgoneta" } +
+                        "    /    Rutas guardadas · " + book.trips.size)
                     if (addingRide) {
-                        RideEntry(book, cancel = { addingRide = false }) {
+                        RideEntry(book, log, cancel = { addingRide = false }) {
                             save(book.record(it))
                             addingRide = false
                         }
                     } else {
-                        PrimaryAction(onClick = { addingRide = true }) { Text("Registrar salida en moto") }
+                        PrimaryAction(onClick = { addingRide = true }) { Text("Registrar salida") }
                     }
                 }
             }
@@ -110,7 +113,7 @@ internal fun ProfileScreen(
                     book.garage.forEach { vehicle ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ic_motorcycle), null, Modifier.size(22.dp), colors.primary)
+                            Icon(painterResource(vehicleIcon(log.vehicleType(vehicle.id))), null, Modifier.size(22.dp), colors.primary)
                             Column(Modifier.weight(1f)) {
                                 Text(vehicle.name, style = MaterialTheme.typography.titleMedium)
                                 Hint("${number.format(vehicle.km)} km")
@@ -118,7 +121,7 @@ internal fun ProfileScreen(
                         }
                     }
                     if (addingVehicle) {
-                        VehicleForm(
+                        VehicleForm(log,
                             add = { vehicle -> save(book.save(vehicle)); addingVehicle = false },
                             cancel = { addingVehicle = false },
                         )
@@ -143,7 +146,7 @@ internal fun ProfileScreen(
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ride.recordedAt))
                 }
                 Panel(date) {
-                    ride.vehicleName?.let { Text(it) }
+                    Text(listOfNotNull(ride.type, ride.vehicleName, ride.durationSeconds?.let { durationLabel(it) }).joinToString(" · "))
                     ride.distanceKm?.let { Hint("${number.format(it)} km") }
                     Delete("esta salida") { save(book.copy(motorcycleRides = book.motorcycleRides - ride)) }
                 }
@@ -201,17 +204,20 @@ private fun ProfileStat(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun RideEntry(book: RideBook, cancel: () -> Unit, record: (MotorcycleRide) -> Unit) {
+private fun RideEntry(book: RideBook, log: RideLog, cancel: () -> Unit, record: (MotorcycleRide) -> Unit) {
     var kilometers by rememberSaveable { mutableStateOf("") }
     val vehicle = if (book.garage.isNotEmpty()) {
         Hint("Vehículo de la salida")
         ChooseVehicle(book)
     } else null
+    var type by rememberSaveable { mutableStateOf("Moto") }
+    if (vehicle == null) VehicleOptions(vehicleTypes, type) { type = it }
     Field("Distancia en km (opcional)", kilometers, 7, KeyboardOptions(keyboardType = KeyboardType.Number)) {
         if (it.all { char -> char in '0'..'9' }) kilometers = it
     }
     PrimaryAction(onClick = {
-        record(MotorcycleRide(System.currentTimeMillis(), kilometers.toIntOrNull(), vehicle?.name))
+        record(MotorcycleRide(System.currentTimeMillis(), kilometers.toIntOrNull(), vehicle?.name,
+            type = vehicle?.let { log.vehicleType(it.id) } ?: type))
     }) { Text("Guardar salida") }
     TextButton(onClick = cancel) { Text("Cancelar") }
 }

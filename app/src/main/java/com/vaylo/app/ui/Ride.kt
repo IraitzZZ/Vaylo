@@ -20,6 +20,8 @@ import com.vaylo.app.communication.voice.VoiceGroup
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+internal val roadHazards = listOf("Gravilla", "Obstáculo", "Obras", "Bache", "Niebla", "Lluvia", "Viento", "Corte")
+
 @Composable
 internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -72,7 +74,7 @@ internal fun Road(messages: List<RideMessage>, ready: Boolean, send: (String) ->
         var place by rememberSaveable { mutableStateOf("") }
         var toward by rememberSaveable { mutableStateOf("") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Gravilla", "Obstáculo", "Obras", "Bache", "Niebla", "Lluvia", "Viento", "Corte").forEach {
+            roadHazards.forEach {
                 FilterChip(selected = type == it, onClick = { type = it }, label = { Text(it) })
             }
         }

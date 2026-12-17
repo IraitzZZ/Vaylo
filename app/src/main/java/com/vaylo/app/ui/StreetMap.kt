@@ -1,0 +1,142 @@
+package com.vaylo.app.ui
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.TilesOverlay
+import java.io.File
+
+private val Point.geo get() = GeoPoint(lat, lon)
+
+private class StreetView(context: Context, private val nav: Navigator) : MapView(context) {
+    private val density = resources.displayMetrics.density
+    private val path = Polyline(this)
+    private val pin = Marker(this)
+    private val gps = Marker(this)
+    private var drawn: RoadRoute? = null
+    private var target: Place? = null
+    private var locked = false
+    private var dark = false
+
+    init {
+        setTileSource(TileSourceFactory.MAPNIK)
+        setMultiTouchControls(true)
+        setTilesScaledToDpi(true)
+        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+        minZoomLevel = 3.0
+        maxZoomLevel = 19.0
+        controller.setZoom(5.5)
+        controller.setCenter(GeoPoint(40.4, -3.7))
+        path.outlinePaint.color = Color.rgb(209, 15, 54)
+        path.outlinePaint.strokeWidth = 6 * density
+        pin.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+        pin.setOnMarkerClickListener { _, _ -> true }
+        gps.icon = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.rgb(25, 99, 222))
+            setStroke((3 * density).toInt(), Color.WHITE)
+            setSize((22 * density).toInt(), (22 * density).toInt())
+        }
+        gps.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        gps.setOnMarkerClickListener { _, _ -> true }
+        overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint) = false
+            override fun longPressHelper(p: GeoPoint): Boolean {
+                if (nav.driving) return false
+                val point = Point(p.latitude, p.longitude)
+                nav.target(Place(point.coordinates(), point))
+                return true
+            }
+        }))
+        overlays.addAll(listOf(path, pin, gps))
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_MOVE && !nav.driving) nav.following = false
+        return super.dispatchTouchEvent(event)
+    }
+
+    fun render(route: RoadRoute?, place: Place?, here: Point?, follow: Boolean, night: Boolean) {
+        if (night != dark) {
+            overlayManager.tilesOverlay.setColorFilter(if (night) TilesOverlay.INVERT_COLORS else null)
+            dark = night
+        }
+        gps.isEnabled = here != null
+        if (here != null) gps.position = here.geo
+        pin.isEnabled = place != null
+        if (place != null) pin.position = place.point.geo
+        if (target != place && place != null && !follow) {
+            controller.setZoom(15.0)
+            controller.setCenter(place.point.geo)
+        }
+        target = place
+        if (drawn !== route) {
+            drawn = route
+            val points = route?.line.orEmpty().map { it.geo }
+            path.setPoints(points)
+            if (points.isNotEmpty() && !follow) {
+                val box = BoundingBox.fromGeoPoints(points)
+                post {
+                    if (drawn === route && !nav.following && width > 0 && height > 0) {
+                        zoomToBoundingBox(box, false, minOf((48 * density).toInt(), minOf(width, height) / 5))
+                    }
+                }
+            }
+        }
+        if (follow && here != null) {
+            if (!locked) controller.setZoom(if (nav.driving) 17.0 else 16.0)
+            controller.setCenter(here.geo)
+        }
+        locked = follow && here != null
+        invalidate()
+    }
+}
+
+@Composable
+internal fun StreetMap(nav: Navigator, modifier: Modifier, night: Boolean, controls: @Composable BoxScope.() -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val uri = LocalUriHandler.current
+    Box(modifier) {
+        AndroidView(
+            factory = { activity ->
+                Configuration.getInstance().apply {
+                    userAgentValue = MAP_AGENT
+                    osmdroidBasePath = File(context.cacheDir, "osm").apply { mkdirs() }
+                    osmdroidTileCache = File(osmdroidBasePath, "tiles").apply { mkdirs() }
+                }
+                StreetView(activity, nav)
+            },
+            modifier = Modifier.fillMaxSize(),
+            update = { it.render(nav.route, nav.destination, nav.fix?.point, nav.following, night) },
+        )
+        Surface(onClick = { runCatching { uri.openUri("https://www.openstreetmap.org/copyright") } },
+            modifier = Modifier.align(Alignment.BottomStart),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
+            Text("© OpenStreetMap · OSRM", Modifier.padding(6.dp, 3.dp),
+                style = MaterialTheme.typography.labelSmall)
+        }
+        controls()
+    }
+}

@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.4.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
+  <a href="https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.5.0/downloads/Vaylo-debug.apk"><strong>↓ Descargar Vaylo para Android</strong></a>
   ·
   <a href="https://iraitzzz.github.io/Vaylo/#demo">Ver la demo interactiva</a>
   <br>
-  <em>Versión de prueba 0.4.0 · Android 13 o posterior</em>
+  <em>Versión de prueba 0.5.0 · Android 13 o posterior</em>
 </p>
 
-Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
+Vaylo es una app para **viajar en moto, coche o furgoneta**. Guarda el recorrido y las paradas, comparte avisos durante el viaje y envía mensajes al grupo entre móviles cercanos, incluso si os quedáis sin datos.
 
 [Ver la app](#así-se-ve-vaylo) · [Comparar apps](#comparativa-de-apps) · [Entender el chat sin datos](#cómo-viaja-un-mensaje-sin-datos) · [Probar Vaylo](#pruébala-con-alguien) · [Preguntas frecuentes](#preguntas-frecuentes)
 
@@ -32,9 +32,20 @@ Vaylo es una app para **salidas en moto con amigos**. Guarda el recorrido y las 
 
 <p align="center"><em>Capturas de Vaylo Pruebas 0.3.0 con datos de ejemplo. Pulsa una imagen para verla en grande.</em> · <a href="docs/media/app-grupo-oscuro.webp">Ver modo oscuro</a></p>
 
-La barra inferior reúne **Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas la navegación pasa al lateral. La app sigue el modo claro u oscuro de Android.
+En **Inicio**, toca el menú de arriba a la izquierda para abrir **Navegador, Grupo, Carretera, Rutas, Garaje y Sesión**. En Grupo, abre **Canales** para pasar del chat a Compañeros, la Bandeja de salida o el Mapa de enlaces. Las demás áreas tienen un menú **Herramientas** cuando ofrecen varias vistas. En pantallas anchas el menú lateral permanece abierto. La app sigue el modo claro u oscuro de Android.
 
-Toca el avatar de la cabecera para abrir **Perfil**. Allí puedes elegir la foto, añadir vehículos al mismo garaje y registrar cada salida en moto con su distancia opcional. El perfil muestra cuántas salidas has registrado, los kilómetros que has anotado y las rutas guardadas.
+### Navegación GPS y modo conducción
+
+1. En **Inicio** toca el selector de vehículo para cambiar de moto a coche o furgoneta, configurar el aviso personal de velocidad y activar la voz. Repasa la lista de comprobaciones antes de salir.
+2. En **Navegador** permite la ubicación precisa. Busca una dirección o coordenadas, o mantén pulsado el mapa. Pulsa **Calcular ruta** y **Revisar indicaciones**. Puedes abrir el destino en otra app, como OsmAnd.
+3. Pulsa **Iniciar navegación** o usa **Modo conducción** desde Inicio para un viaje libre. La pantalla del móvil muestra la velocidad GPS, los próximos giros, la llegada estimada y los avisos recientes del grupo. Usa la X para terminar y guardar el resumen en Perfil.
+4. En el mapa, el botón **P** guarda la posición de aparcamiento por tipo de vehículo en el teléfono. Toca el buscador para recuperarla o borrarla.
+
+Configura el móvil en parado y respeta las señales. El panel requiere Vaylo en primer plano y funciona en el propio teléfono. La guía es experimental. Todos los modos usan el perfil de coche de OSRM, sin adaptar las restricciones de la ruta a dimensiones o tipo de vehículo. El aviso de velocidad depende del valor que elijas. La voz depende del motor de síntesis de Android. Si sales de la ruta, detente en un lugar seguro antes de recalcular.
+
+El mapa descarga las zonas visibles de OpenStreetMap. El servicio de Android procesa las direcciones introducidas. Al calcular o recalcular se envían origen y destino al servidor público de OSRM. [Detalles y licencias](docs/desarrollo.md).
+
+Toca el avatar de la cabecera para abrir **Perfil**. Allí puedes elegir la foto, añadir vehículos al mismo garaje y registrar salidas con distancia opcional. El perfil muestra las salidas por tipo de vehículo, los kilómetros que has anotado y las rutas guardadas.
 
 La guía inicial permite solicitar acceso a dispositivos cercanos, micrófono, cámara, notificaciones y ubicación. También abre la solicitud de Android para excluir Vaylo de la optimización de batería. Puedes repasar estos ajustes desde **Perfil → Configurar permisos y batería**.
 
@@ -42,7 +53,7 @@ La guía inicial permite solicitar acceso a dispositivos cercanos, micrófono, c
 
 ### Antes de salir
 
-En **Rutas → Nueva ruta**, escribe el nombre del itinerario y una parada por línea. Por ejemplo, guarda una vuelta por los Picos con paradas en Cangas de Onís, Potes y el Mirador del Cable. Puedes consultar la lista cuando pierdas internet. Abrir una parada en una app de mapas puede requerir conexión.
+En **Rutas → Nueva ruta**, escribe el nombre del itinerario y una parada por línea. Por ejemplo, guarda una vuelta por los Picos con paradas en Cangas de Onís, Potes y el Mirador del Cable. Puedes consultar la lista cuando pierdas internet. Pulsa **Navegar** para buscar la siguiente parada en el mapa de Vaylo.
 
 En **Grupo**, crea la invitación y enseña el QR. Si alguien tiene problemas con la cámara, puede usar el código de ocho caracteres.
 
@@ -62,7 +73,6 @@ En **Sesión**, pulsa **Registrar llegada**. En **Garaje**, apunta el kilometraj
 
 Elige según lo que necesites ese día. Puedes preparar una ruta con **REVER**, consultar el tráfico público en **Waze** y usar **Vaylo** para coordinar a quienes tenéis cerca durante una parada.
 
-![Comparativa gráfica de seis funciones de Vaylo, REVER, Waze y Detecht. La tabla de texto de abajo detalla las funciones verificadas.](docs/media/comparativa-apps.webp)
 
 <details>
 <summary><strong>Ver comparativa en texto y consultar las fuentes</strong></summary>
@@ -71,7 +81,7 @@ Elige según lo que necesites ese día. Puedes preparar una ruta con **REVER**, 
 | --- | :---: | :---: | :---: | :---: |
 | Enviar mensajes entre móviles cercanos sin datos | ✓ | — | — | — |
 | Guardar itinerarios de moto con paradas | ✓ | ✓ | — | ✓ |
-| Seguir indicaciones giro a giro | — | ✓ | ✓ | ✓ |
+| Seguir indicaciones giro a giro | Experimental | ✓ | ✓ | ✓ |
 | Consultar tráfico público en directo | — | — | ✓ | — |
 | Detectar accidentes automáticamente | — | — | — | ✓ |
 | Llevar el historial de mantenimiento | ✓ | — | — | — |
@@ -113,7 +123,7 @@ En **Grupo → Canales → Bandeja de salida**, escribe el mensaje y pulsa **Dej
 
 ## Pruébala con alguien
 
-1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.4.0/downloads/Vaylo-debug.apk)
+1. **Descargad e instalad Vaylo** en dos móviles con Android 13 o posterior. Abrid el archivo descargado para iniciar la instalación. La app aparece como **Vaylo Pruebas**. [Descargar para Android](https://github.com/IraitzZZ/Vaylo/raw/refs/tags/v0.5.0/downloads/Vaylo-debug.apk)
 2. **Conectaos en parado.** Encended Wi-Fi y Bluetooth. En un móvil, abre **Grupo → Crear grupo**. En el otro, toca **Escanear código QR** y apunta a la invitación. Conceded los permisos de dispositivos cercanos cuando Android los pida.
 3. **Enviad el primer mensaje.** Esperad a que aparezca el compañero conectado. Probad con algo sencillo como *«Nos vemos en el mirador»*.
 
@@ -124,7 +134,7 @@ En **Grupo → Canales → Bandeja de salida**, escribe el mensaje y pulsa **Dej
 <details>
 <summary><strong>¿Qué puedo abrir sin internet?</strong></summary>
 
-Puedes consultar las paradas que ya guardaste y el historial de tu moto. También puedes intercambiar mensajes por la conexión local mientras los móviles sigan enlazados. La descarga inicial de la app y las aplicaciones externas de mapas pueden requerir internet.
+Puedes consultar las paradas que ya guardaste y el historial del vehículo. También puedes intercambiar mensajes por la conexión local mientras los móviles sigan enlazados. El GPS y la ruta ya calculada en memoria pueden seguir funcionando sin datos. Buscar direcciones, cargar mapas nuevos y calcular o recalcular rutas requiere internet.
 
 </details>
 

@@ -62,6 +62,7 @@ internal fun Field(
 internal fun Routes(
     book: RideBook, save: (RideBook) -> Unit, messages: List<RideMessage>,
     ready: Boolean, send: (String) -> Unit, mesh: ClusterState, group: VoiceGroup,
+    navigate: (String) -> Unit,
 ) {
     var edit by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -143,13 +144,14 @@ internal fun Routes(
                 }
                 val next = trip.stops.getOrNull(trip.visited)
                 if (next != null) {
+                    PrimaryAction({ navigate(next) }) { Text("Navegar a $next") }
                     SecondaryAction(onClick = {
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(next))))
                         } catch (_: ActivityNotFoundException) {
                             Toast.makeText(context, "Instala una app de mapas", Toast.LENGTH_SHORT).show()
                         }
-                    }) { Text("Ver en el mapa · $next") }
+                    }) { Text("Abrir en otra app") }
                     PrimaryAction(onClick = { save(book.save(trip.copy(visited = trip.visited + 1))) }) {
                         Text("Marcar llegada")
                     }

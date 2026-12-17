@@ -1,11 +1,10 @@
 package com.vaylo.app.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -18,17 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vaylo.app.R
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NavigationFrame(
     section: Section,
@@ -40,75 +36,77 @@ internal fun NavigationFrame(
     content: @Composable (Modifier) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val keyboard = WindowInsets.isImeVisible
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val rail = maxWidth >= 700.dp || (maxWidth >= 560.dp && maxWidth > maxHeight)
-        val sidebar = maxWidth >= 920.dp
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().background(colors.surfaceContainer)
-                    .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        val wide = maxWidth >= 860.dp
+        val destinations: @Composable () -> Unit = {
+            Column(
+                Modifier.width(260.dp).fillMaxHeight().background(colors.surfaceContainerLow)
+                    .verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Wordmark(Modifier.weight(1f))
-                status()
+                Wordmark(Modifier.padding(12.dp))
+                Section.entries.forEach { item ->
+                    val group = when (item) {
+                        Section.Home -> "Viaje"
+                        Section.Group -> "Comunidad"
+                        Section.Routes -> "Organización"
+                        else -> null
+                    }
+                    if (group != null) Text(group, Modifier.padding(12.dp, 8.dp),
+                        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                    NavigationDrawerItem(
+                        icon = { Icon(painterResource(item.icon), null) },
+                        label = { Text(item.label) },
+                        selected = section == item,
+                        onClick = {
+                            select(item)
+                            scope.launch { drawer.close() }
+                        },
+                    )
+                }
             }
-            HorizontalDivider(color = colors.outlineVariant)
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (rail) {
-                    Column(
-                        Modifier.width(84.dp).fillMaxHeight().background(colors.surfaceContainerLow)
-                            .verticalScroll(rememberScrollState()).selectableGroup().padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Section.entries.forEach { destination ->
-                            Destination(destination, destination == section, Modifier.fillMaxWidth()) {
-                                select(destination)
-                            }
-                        }
+        }
+        val screen: @Composable () -> Unit = {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!wide) IconButton(onClick = { scope.launch { drawer.open() } }) {
+                        Icon(painterResource(R.drawable.ic_menu), "Abrir menú")
                     }
-                    VerticalDivider(color = colors.outlineVariant)
+                    BasicText(if (section == Section.Home) "Vaylo" else section.label,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface),
+                        autoSize = TextAutoSize.StepBased(12.sp, 22.sp), maxLines = 1)
+                    status()
                 }
-                if (sidebar) {
-                    Column(
-                        Modifier.width(216.dp).fillMaxHeight().background(colors.surfaceContainerLow)
-                            .verticalScroll(rememberScrollState()).padding(12.dp).selectableGroup(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            if (section == Section.Group) "Canales" else "Herramientas",
-                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp).semantics { heading() },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.onSurfaceVariant,
-                        )
-                        section.tools.forEachIndexed { index, name ->
-                            ToolRow(name, index == tool,
-                                Modifier.selectable(index == tool, role = Role.Tab) { selectTool(index) })
+                HorizontalDivider(color = colors.outlineVariant)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = if (section == Section.Map) 3000.dp else 760.dp).fillMaxSize()) {
+                        if (section != Section.Home && section != Section.Map) {
+                            PageHeading(section, tool, detail, true, selectTool)
                         }
-                    }
-                    VerticalDivider(color = colors.outlineVariant)
-                }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                    Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                        PageHeading(section, tool, detail, !sidebar, selectTool)
                         content(Modifier.weight(1f).fillMaxWidth())
                     }
                 }
             }
-            if (!rail && !keyboard) {
-                HorizontalDivider(color = colors.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth().background(colors.surfaceContainer)
-                        .padding(horizontal = 6.dp, vertical = 5.dp).selectableGroup(),
-                ) {
-                    Section.entries.forEach { destination ->
-                        Destination(destination, destination == section, Modifier.weight(1f)) {
-                            select(destination)
-                        }
-                    }
-                }
+        }
+        if (wide) {
+            Row {
+                destinations()
+                VerticalDivider()
+                Box(Modifier.weight(1f)) { screen() }
             }
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawer,
+                gesturesEnabled = drawer.isOpen || section != Section.Map,
+                drawerContent = { ModalDrawerSheet(Modifier.width(260.dp),
+                    windowInsets = WindowInsets(0)) { destinations() } },
+                content = screen,
+            )
         }
     }
 }
@@ -119,35 +117,6 @@ internal fun Wordmark(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.vaylo), null, Modifier.size(32.dp))
         Text("Vaylo", style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
-private fun Destination(item: Section, active: Boolean, modifier: Modifier, navigate: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val tint = if (active) colors.primary else colors.onSurfaceVariant
-    Column(
-        modifier.clip(MaterialTheme.shapes.medium).selectable(active, role = Role.Tab, onClick = navigate)
-            .heightIn(min = 53.dp).padding(vertical = 3.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
-            Modifier.size(42.dp, 28.dp).background(
-                if (active) colors.primaryContainer else Color.Transparent, CircleShape,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(item.icon), null, Modifier.size(19.dp), tint)
-        }
-        BasicText(
-            item.label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = tint, textAlign = TextAlign.Center, lineHeight = 17.sp, letterSpacing = 0.sp,
-            ),
-            autoSize = TextAutoSize.StepBased(9.sp, 12.sp),
-            maxLines = 1,
-        )
     }
 }
 
@@ -241,7 +210,7 @@ internal fun ConnectionBadge(status: String, connected: Boolean, mic: Boolean, o
         shape = MaterialTheme.shapes.medium,
         color = if (mic || connected) colors.primaryContainer else colors.surfaceContainerHigh,
         contentColor = if (mic || connected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 48.dp)
+        modifier = Modifier.widthIn(max = 134.dp).heightIn(min = 48.dp)
             .semantics { contentDescription = "$label. Abrir ajustes de sesión" },
     ) {
         Row(

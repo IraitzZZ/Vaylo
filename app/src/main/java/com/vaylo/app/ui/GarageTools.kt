@@ -106,7 +106,7 @@ internal fun GarageEquipment(
 @Composable
 private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
     val values = log["profile:${bike.id}"]
-    val types = listOf("Moto", "Coche", "Furgoneta")
+    val types = vehicleTypes
     var type by rememberSaveable { mutableStateOf(values.getOrNull(0) ?: types.first()) }
     var height by rememberSaveable { mutableStateOf(values.getOrNull(1).orEmpty()) }
     var width by rememberSaveable { mutableStateOf(values.getOrNull(2).orEmpty()) }
@@ -157,7 +157,7 @@ private fun VehicleProfile(bike: Vehicle, book: RideBook, log: RideLog) {
 }
 
 @Composable
-private fun VehicleOptions(options: List<String>, current: String, select: (String) -> Unit) {
+internal fun VehicleOptions(options: List<String>, current: String, select: (String) -> Unit) {
     FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(selected = option == current, onClick = { select(option) },

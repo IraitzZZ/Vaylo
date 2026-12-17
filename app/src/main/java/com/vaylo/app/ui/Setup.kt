@@ -37,7 +37,7 @@ private enum class SetupPermission(
         listOf(Manifest.permission.CAMERA)),
     Notifications("Notificaciones", "Ver cuándo está activa la sesión de voz.",
         listOf(Manifest.permission.POST_NOTIFICATIONS)),
-    Location("Ubicación", "Adjuntar tu posición cuando tú lo elijas.",
+    Location("Ubicación", "Elige ubicación precisa para el navegador y el velocímetro. Compartirla con el grupo es opcional.",
         listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)),
 }
 
@@ -53,7 +53,7 @@ internal fun PermissionSetup() {
     val allowed = remember(revision, context) {
         SetupPermission.entries.filter { option ->
             val grants = option.permissions.map { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-            if (option == SetupPermission.Location) grants.any { it } else grants.all { it }
+            grants.all { it }
         }
     }
 

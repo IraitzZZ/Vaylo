@@ -14,9 +14,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.vaylo.app.ui.VayloApp
+import com.vaylo.app.ui.Navigator
 import com.vaylo.app.ui.theme.VayloTheme
 
 class MainActivity : ComponentActivity() {
+    private val navigator by viewModels<Navigator>()
     private val connections by viewModels<Connections>()
     private val profilePhoto by viewModels<ProfilePhoto>()
 
@@ -25,7 +27,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             VayloTheme {
-                VayloApp(connections, profilePhoto)
+                VayloApp(connections, profilePhoto, navigator)
             }
         }
     }

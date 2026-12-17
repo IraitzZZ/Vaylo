@@ -7,7 +7,7 @@
 Instala la misma compilación en dos móviles Android 13 o posteriores.
 Realiza las pruebas en parado. La guía inicial se puede deslizar, avanzar,
 retroceder o saltar. Después de pulsar **Empezar** o **Saltar**, cierra y vuelve
-a abrir la app. Debe aparecer Grupo. Para volver a verla, usa **Sesión →
+a abrir la app. Debe aparecer Inicio. El menú superior izquierdo abre las secciones. Para volver a verla, usa **Sesión →
 Repetir recorrido guiado**. La preferencia queda guardada por instalación.
 
 En los dos últimos pasos puedes conceder cada permiso y solicitar la exención
@@ -16,7 +16,7 @@ activa**. Puedes revisar estos pasos en **Perfil → Configurar permisos y bater
 
 1. **Grupo**. Conecta los teléfonos por QR o código como se explica arriba.
    Pulsa **Volver al chat** después de gestionar la conexión. Cambia de
-   pestaña y comprueba que se conserva el enlace. El historial
+   sección y comprueba que se conserva el enlace. El historial
    en memoria muestra hasta 50 mensajes recientes por sesión, incluidos los
    intentos de envío. La entrega no se confirma. La bandeja de salida permite conservar mensajes pendientes para intentar enviarlos al recuperar el enlace del mismo grupo.
 2. **Carretera**. Elige un peligro e indica el tramo y el sentido. En el otro

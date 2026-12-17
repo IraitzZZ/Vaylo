@@ -33,19 +33,25 @@ internal enum class Section(
     val label: String, val icon: Int, val photo: Int,
     val headline: String, val description: String,
 ) {
+    Home("Inicio", R.drawable.ic_home, R.drawable.carretera, "Todo a mano.",
+        "Desde Inicio puedes preparar tu moto o coche y abrir el panel de conducción. Toca el menú de arriba a la izquierda para cambiar de sección."),
+    Map("Navegador", R.drawable.ic_map, R.drawable.rutas, "Elige tu destino.",
+        "Busca una dirección o mantén pulsado el mapa. Calcula la ruta con internet y activa el panel en parado. La guía GPS funciona con Vaylo en pantalla."),
     Group("Grupo", R.drawable.ic_group, R.drawable.grupo, "Rodad en grupo.",
         "Crea un grupo y enseña el QR o únete con un código. Con los móviles cerca podéis enviar mensajes y activar la voz sin datos móviles."),
     Road("Carretera", R.drawable.ic_alerts, R.drawable.carretera, "Avisa a tiempo.",
         "En una parada segura, elige el peligro e indica el tramo. El grupo verá el aviso durante 30 minutos. También puedes pedir una parada o repostaje."),
     Routes("Rutas", R.drawable.ic_routes, R.drawable.rutas, "Acordad las paradas.",
         "Guarda un itinerario para consultarlo sin conexión. Compártelo con el grupo y marca cada parada al llegar."),
-    Garage("Garaje", R.drawable.ic_motorcycle, R.drawable.garaje, "Cuida tu moto.",
+    Garage("Garaje", R.drawable.ic_motorcycle, R.drawable.garaje, "Cuida tu vehículo.",
         "Añade tu vehículo y actualiza el kilometraje. Registra el mantenimiento y consulta aquí cuándo toca la próxima revisión."),
     Session("Sesión", R.drawable.ic_session, R.drawable.seguridad, "Tú decides qué compartir.",
         "Revisa los enlaces y el micrófono, pide ayuda al grupo o confirma que has llegado. Puedes cerrar la sesión y repetir esta guía aquí."),
 }
 
 internal val Section.tools get() = when (this) {
+    Section.Home -> listOf("Inicio")
+    Section.Map -> listOf("Navegador")
     Section.Group -> listOf("Chat del grupo", "Compañeros", "Bandeja de salida", "Mapa de enlaces")
     Section.Road -> listOf("Avisos", "Sensores y cobertura")
     Section.Routes -> listOf("Itinerarios", "Planificar", "Diario")

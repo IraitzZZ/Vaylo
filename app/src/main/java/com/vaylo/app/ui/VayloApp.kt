@@ -36,7 +36,7 @@ import com.vaylo.app.ui.group.ClusterPanel
 import com.vaylo.app.ui.group.NearbyConnectionPanel
 
 @Composable
-internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
+internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto, nav: Navigator) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences("vaylo", Context.MODE_PRIVATE) }
     var tour by rememberSaveable {
@@ -48,7 +48,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
     }
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var profileName by remember { mutableStateOf(prefs.getString("profileName", "").orEmpty()) }
-    var section by rememberSaveable { mutableStateOf(Section.Group) }
+    var section by rememberSaveable { mutableStateOf(Section.Home) }
     var tool by rememberSaveable(section) { mutableStateOf(0) }
     val log = rememberRideLog()
     val holder = rememberSaveableStateHolder()
@@ -97,12 +97,12 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
     val groupOpen = hasSession || voice.phase.active
     val inChat = section == Section.Group && tool == 0
     val closeManagement = inChat && groupOpen && managingGroup
-    BackHandler(enabled = tour == null && (profileOpen || closeManagement || tool > 0 || section != Section.Group)) {
+    BackHandler(enabled = tour == null && (profileOpen || closeManagement || tool > 0 || section != Section.Home)) {
         when {
             profileOpen -> profileOpen = false
             closeManagement -> managingGroup = false
             tool > 0 -> tool = 0
-            else -> section = Section.Group
+            else -> section = Section.Home
         }
     }
 
@@ -116,6 +116,14 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
                 }
                 return@Box
             }
+            if (nav.driving) {
+                DriveScreen(nav, messages, book, log, save)
+                return@Box
+            }
+            val navigate: (String) -> Unit = {
+                nav.search = it
+                section = Section.Map
+            }
             if (profileOpen) {
                 holder.SaveableStateProvider("profile") {
                     ProfileScreen(
@@ -125,6 +133,7 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
                             profileName = it
                         },
                         photo = profilePhoto,
+                        log = log,
                         book = book,
                         save = save,
                         close = { profileOpen = false },
@@ -165,7 +174,9 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
                 },
             ) { frame ->
                 holder.SaveableStateProvider(section.name + "/" + tool) {
-                    if (inChat) {
+                    if (section == Section.Map) {
+                        MapScreen(nav, book, log, frame)
+                    } else if (inChat) {
                         GroupChat(
                             modifier = frame,
                             hasSession = groupOpen,
@@ -199,6 +210,9 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
                         ) {
                             notice()
                             when (section) {
+                                Section.Map -> Unit
+                                Section.Home -> HomeScreen(nav, book, log, profileName, status,
+                                    messages, { section = it }, navigate)
                                 Section.Group -> when (tool) {
                                     1 -> GroupPlans(mesh, book, ready, send)
                                     2 -> Outbox(mesh, log)
@@ -211,13 +225,13 @@ internal fun VayloApp(connections: Connections, profilePhoto: ProfilePhoto) {
                                 Section.Routes -> when (tool) {
                                     1 -> TripPlanning(book, messages, ready, send, group, log)
                                     2 -> TripJournal(book, log)
-                                    else -> Routes(book, save, messages, ready, send, mesh, group)
+                                    else -> Routes(book, save, messages, ready, send, mesh, group, navigate)
                                 }
                                 Section.Garage -> when (tool) {
                                     1 -> RunningCosts(book, log)
                                     2 -> GarageEquipment(book, messages, ready, send, log)
                                     3 -> Diagnostics(book, log)
-                                    else -> Garage(book, save)
+                                    else -> Garage(book, save, log)
                                 }
                                 Section.Session -> Session(
                                     status, group, nearbyState.status.active, ready, send, log,

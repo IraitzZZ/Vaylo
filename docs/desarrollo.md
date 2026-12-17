@@ -19,3 +19,7 @@ El siguiente comando ejecuta las pruebas de lógica e interfaz con Robolectric y
 ## Licencia y créditos
 
 La licencia del proyecto está pendiente de elección. La tipografía Manrope se distribuye con su [licencia OFL](../app/src/main/assets/manrope-LICENSE.txt). El escáner de códigos QR usa [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded).
+
+La vista de mapa usa [osmdroid 6.1.20](https://github.com/osmdroid/osmdroid) bajo [Apache 2.0](../app/src/main/assets/osmdroid-LICENSE.txt). Los mapas corresponden a [© colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) bajo ODbL. La aplicación solicita solo las teselas de la vista, con identificación de cliente y caché privada. Consulta la [política del servicio de mapas](https://operations.osmfoundation.org/policies/tiles/).
+
+Las rutas se obtienen mediante solicitudes manuales al [servidor de demostración de OSRM](https://project-osrm.org/). El servidor puede limitar las solicitudes y carece de disponibilidad garantizada. Para una distribución a gran escala se necesita un servicio propio o contratado y revisar la [política de uso de OSRM](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy). El perfil driving se aplica a todos los vehículos. Cada cálculo incluye las coordenadas de inicio y destino. La posición GPS se compara con el trazado en el dispositivo. Al salir del primer plano se detiene la escucha de GPS. El resumen local guarda el tipo de vehículo, el nombre opcional, la fecha, la duración y la distancia redondeada.

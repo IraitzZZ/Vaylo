@@ -13,14 +13,14 @@ import com.vaylo.app.Vehicle
 import java.time.LocalDate
 
 @Composable
-internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
+internal fun Garage(book: RideBook, save: (RideBook) -> Unit, log: RideLog) {
     var adding by rememberSaveable { mutableStateOf(book.garage.isEmpty()) }
     if (!adding) {
         PrimaryAction(onClick = { adding = true }) { Text("Añadir vehículo") }
     } else {
         Panel("Nuevo vehículo") {
-            if (book.garage.isEmpty()) Hint("Añade tu moto para guardar el kilometraje y sus revisiones.")
-            VehicleForm(
+            if (book.garage.isEmpty()) Hint("Añade tu vehículo para guardar el kilometraje y sus revisiones.")
+            VehicleForm(log,
                 add = { vehicle -> save(book.save(vehicle)); adding = false },
                 cancel = if (book.garage.isNotEmpty()) ({ adding = false }) else null,
             )
@@ -28,7 +28,7 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
     }
     book.garage.forEach { bike ->
         key(bike.id) {
-            Panel(bike.name) {
+            Panel(bike.name + " · " + log.vehicleType(bike.id)) {
                 Text("${bike.km} km", style = MaterialTheme.typography.headlineMedium)
                 var current by rememberSaveable(bike.km) { mutableStateOf(bike.km.toString()) }
                 Distance("Kilómetros", current) { current = it }
@@ -71,14 +71,20 @@ internal fun Garage(book: RideBook, save: (RideBook) -> Unit) {
 }
 
 @Composable
-internal fun VehicleForm(add: (Vehicle) -> Unit, cancel: (() -> Unit)?) {
+internal fun VehicleForm(log: RideLog, add: (Vehicle) -> Unit, cancel: (() -> Unit)?) {
     var name by rememberSaveable { mutableStateOf("") }
     var km by rememberSaveable { mutableStateOf("") }
     val distance = km.toIntOrNull()
+    var type by rememberSaveable { mutableStateOf("Moto") }
+    VehicleOptions(vehicleTypes, type) { type = it }
     Field("Marca y modelo", name) { name = it }
     Distance("Kilometraje actual", km) { km = it }
     PrimaryAction(enabled = name.isNotBlank() && distance != null, onClick = {
-        distance?.let { add(Vehicle(name.trim(), it)) }
+        distance?.let {
+            val vehicle = Vehicle(name.trim(), it)
+            log.set("profile:" + vehicle.id, listOf(type))
+            add(vehicle)
+        }
     }) { Text("Añadir al garaje") }
     if (cancel != null) TextButton(onClick = cancel) { Text("Cancelar") }
 }

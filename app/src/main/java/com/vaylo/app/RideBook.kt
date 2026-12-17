@@ -51,6 +51,8 @@ internal data class MotorcycleRide(
     val distanceKm: Int?,
     val vehicleName: String?,
     val id: String = UUID.randomUUID().toString(),
+    val type: String = "Moto",
+    val durationSeconds: Int? = null,
 )
 
 private fun <T> JSONArray.readItems(read: (JSONObject) -> T) = List(length()) { read(getJSONObject(it)) }
@@ -82,6 +84,7 @@ internal data class RideBook(
         }))
         .put("motorcycleRides", JSONArray(motorcycleRides.map { ride ->
             JSONObject().put("id", ride.id).put("recordedAt", ride.recordedAt)
+                .put("type", ride.type).put("durationSeconds", ride.durationSeconds)
                 .put("distanceKm", ride.distanceKm).put("vehicleName", ride.vehicleName)
         })).toString()
 
@@ -106,6 +109,8 @@ internal data class RideBook(
                     MotorcycleRide(
                         recordedAt = item.getLong("recordedAt"),
                         distanceKm = item.optInt("distanceKm", -1).takeIf { it >= 0 },
+                        type = item.optString("type", "Moto"),
+                        durationSeconds = item.optInt("durationSeconds", -1).takeIf { it >= 0 },
                         vehicleName = item.optString("vehicleName", "").takeIf { it.isNotBlank() },
                         id = item.getString("id"),
                     )
